@@ -42,7 +42,7 @@ Upgrading from 1.0: the upgrade migrates the KYC document types and reloads the 
 
 ### Customer categories
 
-Contact tags: **End User** (with Breweries, Soft Drinks, Water, Institutes, Wine & Spirits, Dairy, Others) and **Reseller**. Add sectors as child tags of End User; they appear on the online form automatically.
+Contact tags: **End User** (with Breweries, Soft Drinks, Water, Institutes, Wine & Spirits, Dairy, Food, Others) and **Reseller**. Add sectors as child tags of End User; they appear on the online form automatically.
 
 ### Document numbers (configuration, no code needed)
 
