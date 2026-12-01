@@ -1,4 +1,5 @@
 from odoo import Command, api, fields, models
+from odoo.tools import float_compare
 from odoo.exceptions import UserError
 
 
@@ -44,6 +45,22 @@ class SaleOrder(models.Model):
         help="Purchase orders placed with suppliers for this sales order.",
     )
     ahps_purchase_order_count = fields.Integer(compute="_compute_ahps_purchase_order_count")
+
+    # ---- Managing Director approval & signature -----------------------------
+    ahps_approval_state = fields.Selection(
+        [("none", "Not Needed"), ("to_approve", "To Approve"), ("approved", "Approved")],
+        string="Approval", compute="_compute_ahps_approval", store=True, copy=False,
+        help="Quotations above the approval amount or with a discount need the Managing Director's "
+             "approval before they can be sent or confirmed (limits on the company, aHPS Documents tab).",
+    )
+    ahps_approval_reason = fields.Char(string="Approval Needed For", compute="_compute_ahps_approval", store=True)
+    ahps_approved_by_id = fields.Many2one("res.users", string="Approved By", readonly=True, copy=False)
+    ahps_approved_date = fields.Datetime(string="Approved On", readonly=True, copy=False)
+    ahps_approved_amount = fields.Monetary(string="Approved Amount", readonly=True, copy=False)
+    ahps_print_signature = fields.Boolean(
+        string="Signed & Stamped", readonly=True, copy=False,
+        help="The approver's signature and the company stamp are printed on the quotation / PFI.",
+    )
 
     # ---- currency switch -----------------------------------------------------
     @api.depends("pricelist_id", "company_id")
@@ -195,6 +212,114 @@ class SaleOrder(models.Model):
             order.ahps_fx_rate = new_rate
             order.ahps_fx_applied_rate = new_rate
 
+    # ---- approval --------------------------------------------------------
+    @api.depends("amount_total", "currency_id", "order_line.discount", "ahps_approved_by_id", "state", "company_id")
+    def _compute_ahps_approval(self):
+        for order in self:
+            reasons = order._ahps_approval_reasons()
+            order.ahps_approval_reason = ", ".join(reasons)
+            if order.ahps_approved_by_id:
+                order.ahps_approval_state = "approved"
+            elif reasons and order.state in ("draft", "sent"):
+                order.ahps_approval_state = "to_approve"
+            else:
+                order.ahps_approval_state = "none"
+
+    def _ahps_approval_reasons(self):
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        reasons = []
+        limit = company.ahps_approval_amount
+        if limit and self.currency_id:
+            eur = self._ahps_base_currency()
+            amount = self.currency_id._convert(
+                self.amount_total, eur, company, self.date_order or fields.Date.context_today(self))
+            if float_compare(amount, limit, precision_rounding=eur.rounding) > 0:
+                reasons.append(self.env._("total above %(cur)s %(limit)s", cur=eur.name, limit="{:,.0f}".format(limit)))
+        if company.ahps_approval_on_discount and any(
+                l.discount > 0 for l in self.order_line if not l.display_type):
+            reasons.append(self.env._("discount"))
+        return reasons
+
+    def _ahps_check_approved(self):
+        for order in self:
+            if order.ahps_approval_state == "to_approve":
+                raise UserError(self.env._(
+                    "Quotation %(name)s needs the Managing Director's approval (%(reason)s) before it can be "
+                    "sent or confirmed. Click 'Request Approval'.", name=order.name, reason=order.ahps_approval_reason))
+
+    def _ahps_approvers(self):
+        group = self.env.ref("ahps_reports.group_ahps_quote_approver", raise_if_not_found=False)
+        return group.sudo().user_ids.filtered(lambda u: u.active and not u.share) if group else self.env["res.users"]
+
+    def action_ahps_request_approval(self):
+        approvers = self._ahps_approvers()
+        if not approvers:
+            raise UserError(self.env._("Nobody can approve quotations yet: add the Managing Director to the "
+                                       "'Quotation Approver' group (Settings > Users)."))
+        for order in self:
+            for user in approvers:
+                order.activity_schedule(
+                    "mail.mail_activity_data_todo", user_id=user.id,
+                    summary=self.env._("Approve quotation %s", order.name),
+                    note=self.env._("Approval needed for: %s", order.ahps_approval_reason or "-"),
+                )
+            order.message_post(body=self.env._("Approval requested from %s.", ", ".join(approvers.mapped("name"))))
+        return True
+
+    def _ahps_approve(self, sign=False):
+        if not self.env.user.has_group("ahps_reports.group_ahps_quote_approver"):
+            raise UserError(self.env._("Only a Quotation Approver (Managing Director) can approve quotations."))
+        if sign and not self.env.user.ahps_signature:
+            raise UserError(self.env._("Upload your signature first: click your avatar > My Preferences > "
+                                       "Document Signature."))
+        for order in self:
+            if order.state not in ("draft", "sent"):
+                raise UserError(self.env._("Only quotations can be approved."))
+            order.write({
+                "ahps_approved_by_id": self.env.user.id,
+                "ahps_approved_date": fields.Datetime.now(),
+                "ahps_approved_amount": order.amount_total,
+                "ahps_print_signature": sign or order.ahps_print_signature,
+            })
+            order.activity_feedback(["mail.mail_activity_data_todo"], feedback=self.env._("Approved"))
+            order.message_post(body=self.env._("Quotation approved%s by %s.",
+                                               self.env._(" and signed") if sign else "", self.env.user.name))
+        return True
+
+    def action_ahps_approve(self):
+        return self._ahps_approve(sign=False)
+
+    def action_ahps_approve_sign(self):
+        return self._ahps_approve(sign=True)
+
+    def action_ahps_remove_signature(self):
+        if not self.env.user.has_group("ahps_reports.group_ahps_quote_approver"):
+            raise UserError(self.env._("Only a Quotation Approver can remove the signature."))
+        self.write({"ahps_print_signature": False})
+        return True
+
+    def _ahps_reset_approval(self):
+        """A changed total after approval needs a new approval."""
+        for order in self.filtered(lambda o: o.ahps_approved_by_id and o.state in ("draft", "sent")):
+            if float_compare(order.amount_total, order.ahps_approved_amount,
+                             precision_rounding=order.currency_id.rounding) != 0:
+                order.write({"ahps_approved_by_id": False, "ahps_approved_date": False,
+                             "ahps_approved_amount": 0.0, "ahps_print_signature": False})
+                order.message_post(body=self.env._("Approval removed: the quotation total changed after approval."))
+
+    def action_quotation_send(self):
+        self._ahps_check_approved()
+        return super().action_quotation_send()
+
+    def action_quotation_sent(self):
+        self._ahps_check_approved()
+        return super().action_quotation_sent()
+
+    def action_confirm(self):
+        self._ahps_check_approved()
+        return super().action_confirm()
+
     def write(self, vals):
         if "ahps_fx_rate" in vals and vals["ahps_fx_rate"] is not False and vals["ahps_fx_rate"] <= 0:
             raise UserError(self.env._("The exchange rate must be greater than zero."))
@@ -212,6 +337,8 @@ class SaleOrder(models.Model):
                     order._ahps_apply_rate(order._ahps_quote_rate(order.currency_id))
         if "incoterm" in vals:
             self.filtered(lambda o: o.state in ("draft", "sent"))._ahps_sync_shipping_line()
+        if not {"ahps_approved_by_id", "ahps_approved_amount"} & set(vals):
+            self._ahps_reset_approval()
         return res
 
     @api.model_create_multi
@@ -380,6 +507,14 @@ class SaleOrder(models.Model):
             "symbol": cur.symbol,
             "has_service": self._ahps_is_service_quote(),
         }
+
+    def _ahps_signature_data(self):
+        """Signature + stamp to print when the quotation was approved and signed."""
+        self.ensure_one()
+        user = self.ahps_approved_by_id.sudo()
+        if not (self.ahps_print_signature and user.ahps_signature):
+            return {}
+        return {"signature": user.ahps_signature, "stamp": self.company_id.sudo().ahps_company_stamp, "name": user.name}
 
     def _ahps_delivery_terms(self):
         self.ensure_one()

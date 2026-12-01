@@ -14,6 +14,21 @@ class ResCompany(models.Model):
         help="Print quotations, pro forma invoices, invoices, RFQs and purchase orders in the aHPS design. "
              "Untick to print Odoo's standard layout (Settings > General Settings > Document Layout) instead.",
     )
+    ahps_company_stamp = fields.Image(
+        string="Company Stamp", max_width=600, max_height=600,
+        help="Stamp printed next to the Managing Director's signature on signed quotations "
+             "(scan with a transparent or white background).",
+    )
+    ahps_approval_amount = fields.Float(
+        string="Approval Above (EUR)", default=50000.0,
+        help="Quotations above this total (converted to EUR) need the Managing Director's approval "
+             "before they can be sent or confirmed. 0 = no amount check.",
+    )
+    ahps_approval_on_discount = fields.Boolean(
+        string="Approval for Discounts", default=True,
+        help="Quotations with a discount on any line need the Managing Director's approval "
+             "before they can be sent or confirmed.",
+    )
     ahps_fx_risk_factor = fields.Float(
         string="FX Risk Factor (%)", digits=(5, 2),
         help="Default margin added to the day's exchange rate on quotations in another currency "

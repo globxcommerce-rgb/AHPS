@@ -110,8 +110,9 @@ class AhpsReportMixin(models.AbstractModel):
                 rows.append({"desc": (line.name or "").strip(), "style": "section" if display_type == "line_section" else "subsection"})
                 continue
             if display_type == "line_note":
-                for text in (line.name or "").split("\n"):
-                    rows.append({"desc": text, "style": "note"})
+                texts = (line.name or "").split("\n")
+                for i, text in enumerate(texts):
+                    rows.append({"desc": text, "style": "note_title" if i == 0 and len(texts) > 1 else "note"})
                 continue
             if display_type != "product":
                 continue

@@ -14,12 +14,17 @@
                                    domain="[('partner_id', '=', partner_id)]"
                                    placeholder="All company bank accounts"/>
                         </group>
+                        <group string="Pricing &amp; Approval">
+                            <field name="ahps_base_pricelist_id" options="{'no_create': True}"/>
+                            <field name="ahps_fx_risk_factor"/>
+                            <field name="ahps_approval_amount"/>
+                            <field name="ahps_approval_on_discount"/>
+                            <field name="ahps_company_stamp" widget="image" class="oe_avatar" options="{'size': [120, 120]}"/>
+                        </group>
                     </group>
                     <group invisible="not ahps_use_document_design">
                         <group string="Company Details">
                             <field name="ahps_registration_no"/>
-                            <field name="ahps_base_pricelist_id" options="{'no_create': True}"/>
-                            <field name="ahps_fx_risk_factor"/>
                             <field name="ahps_doc_signatory"/>
                             <field name="ahps_handling_charges"/>
                         </group>

@@ -55,3 +55,13 @@ Contact tags: **End User** (with Breweries, Soft Drinks, Water, Institutes, Wine
 
 - Packing List: on hold until aHPS sends the details (article number and weights/volumes per product).
 - Delivery Note: template received, not requested yet.
+
+## Quotation approval and signature (ahps_reports 20.0.1.3.0)
+* Company › aHPS Documents › *Pricing & Approval*: *Approval Above (EUR)* (default 50,000) and *Approval for Discounts*.
+  Quotations over the limit or with a discount show "To Approve"; *Send* and *Confirm* are blocked until approved.
+* *Request Approval* gives the approvers a to-do; members of **Sales › Quotation Approver** (the Managing Director) see *Approve*.
+* *Approve & Sign* (any quotation) also prints the approver's signature and the *Company Stamp* on the quotation/PFI, in both designs.
+  The approver draws or uploads the signature in My Preferences › *Document Signature*; the stamp is uploaded on the company.
+* If the total changes after approval, the approval and signature are removed.
+* Odoo standard design: contact person and email, POS / QTY / ART. NO. / DESCRIPTION / UNIT PRICE / DISC (%) / TOTAL columns,
+  highlighted notes, terms (delivery terms, port of loading, lead time, packing, gross weight, payment terms, handling charges).

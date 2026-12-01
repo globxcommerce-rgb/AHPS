@@ -1,6 +1,6 @@
 {
     "name": "aHPS Document Templates",
-    "version": "20.0.1.2.3",
+    "version": "20.0.1.3.0",
     "summary": "aHPS layouts for Quotation, Pro Forma Invoice, Invoice, RFQ and Purchase Order",
     "description": """
 Prints the aHPS business documents in the client's own formats:
@@ -21,6 +21,7 @@ weight, HS code, country of origin, charge type, end user on RFQs) and an
     "license": "LGPL-3",
     "depends": ["ahps_kyc", "sale_management", "purchase", "account"],
     "data": [
+        "security/ahps_security.xml",
         "security/ir.access.csv",
         "data/ir_sequence_data.xml",
         "data/ahps_document_logo_data.xml",
@@ -35,6 +36,7 @@ weight, HS code, country of origin, charge type, end user on RFQs) and an
         "views/sale_order_views.xml",
         "views/account_move_views.xml",
         "views/purchase_order_views.xml",
+        "views/res_users_views.xml",
     ],
     "installable": True,
     "application": False,

@@ -90,7 +90,7 @@
             </table>
             </t>
 
-            <t t-set="ahps_rows" t-value="doc._ahps_report_rows(min_rows=doc._AHPS_PFI_ROWS if is_proforma else doc._AHPS_QUOTE_ROWS)"/>
+            <t t-set="ahps_rows" t-value="doc._ahps_report_rows(min_rows=(doc._AHPS_PFI_ROWS if is_proforma else doc._AHPS_QUOTE_ROWS) - (3 if doc._ahps_signature_data() else 0))"/>
             <t t-set="ahps_code_label" t-value="'ID NO.' if is_proforma else ('S/N' if t['has_service'] else '')"/>
             <t t-set="ahps_tariff" t-value="False"/>
             <t t-call="ahps_reports.ahps_line_grid"/>
@@ -104,6 +104,7 @@
                             <t t-set="sep" t-value="'' if is_proforma else ': '"/>
                             <table class="ahps-terms" style="width: 100%;">
                                 <tr><td style="width: 32%;">Delivery Terms</td><td><t t-out="sep"/><t t-out="doc._ahps_delivery_terms()"/></td></tr>
+                                <tr t-if="not is_proforma and doc.ahps_port_loading"><td>Port of Loading</td><td><t t-out="sep"/><t t-out="doc.ahps_port_loading"/></td></tr>
                                 <tr><td>Lead Time</td><td><t t-out="sep"/><t t-out="doc.ahps_lead_time or 'N/A'"/></td></tr>
                                 <t t-if="is_proforma">
                                     <tr><td>Port of Loading</td><td t-out="doc.ahps_port_loading or 'N/A'"/></tr>
@@ -112,10 +113,17 @@
                                 <tr><td>Packing Details</td><td><t t-out="sep"/><t t-out="doc.ahps_packing_details or 'N/A'"/></td></tr>
                                 <tr><td>Gross Weight</td><td><t t-out="sep"/><t t-out="doc.ahps_gross_weight or 'N/A'"/></td></tr>
                                 <tr><td>Payment Terms</td><td>: <t t-out="doc.payment_term_id.name or 'N/A'"/></td></tr>
-                                <tr><td>&amp;nbsp;</td><td/></tr>
+                                <tr t-if="is_proforma or not doc.ahps_port_loading"><td>&amp;nbsp;</td><td/></tr>
                                 <tr t-if="doc.company_id.ahps_handling_charges"><td>Handling Charges</td><td><t t-out="sep"/><t t-out="doc.company_id.ahps_handling_charges"/></td></tr>
                             </table>
-                            <div style="margin: 6px 0 4px 100px;">
+                            <t t-set="ahps_sig" t-value="doc._ahps_signature_data()"/>
+                            <div t-if="ahps_sig" style="position: relative; margin: 2px 0 4px 100px;">
+                                <img t-att-src="image_data_uri(ahps_sig['signature'])" style="height: 44px; max-width: 170px; display: block;"/>
+                                <span class="ahps-sign" t-out="ahps_sig['name']"/>
+                                <img t-if="ahps_sig['stamp']" t-att-src="image_data_uri(ahps_sig['stamp'])"
+                                     style="position: absolute; right: 8px; bottom: -2px; height: 86px; max-width: 120px; opacity: 0.9;"/>
+                            </div>
+                            <div t-else="" style="margin: 6px 0 4px 100px;">
                                 <span class="ahps-sign" t-out="doc.company_id.ahps_doc_signatory or ''"/>
                             </div>
                         </div>
@@ -172,34 +180,126 @@
         </xpath>
     </template>
 
-    <!-- Odoo standard design (when "Use aHPS Document Design" is off): bank payment details and the
-         aHPS contact line under the totals, so they are on every quotation and PFI without typing them -->
+    <!-- Odoo standard design (when "Use aHPS Document Design" is off): Odoo's layout with the
+         information aHPS needs (contact person, aHPS columns, terms, bank details, signature) -->
     <template id="report_saleorder_document_ahps_bank" inherit_id="sale.report_saleorder_document">
+        <!-- customer block: contact person and email -->
+        <xpath expr="//t[@t-set='address']" position="inside">
+            <t t-if="not doc.company_id.ahps_use_document_design">
+                <t t-set="ahps_attn" t-value="doc._ahps_attention(doc.partner_id)"/>
+                <t t-set="ahps_email" t-value="ahps_attn.email or doc.partner_id.commercial_partner_id.email"/>
+                <div t-if="ahps_attn" class="mb-0">Attn: <t t-out="ahps_attn.name"/></div>
+                <div t-if="ahps_email" class="mb-0">Email: <t t-out="ahps_email"/></div>
+            </t>
+        </xpath>
+
+        <!-- line table with the aHPS columns -->
+        <xpath expr="//table[hasclass('o_main_table')]" position="attributes">
+            <attribute name="t-if">doc.company_id.ahps_use_document_design</attribute>
+        </xpath>
+        <xpath expr="//table[hasclass('o_main_table')]" position="before">
+            <t t-if="not doc.company_id.ahps_use_document_design">
+                <t t-set="ahps_c2" t-value="doc.company_id.secondary_color or '#5c9e6c'"/>
+                <table class="table o_main_table table-borderless" style="font-size: 0.9em;">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 6%;">POS</th>
+                            <th class="text-end" style="width: 6%;">QTY</th>
+                            <th class="text-start" style="width: 12%;">ART. NO.</th>
+                            <th class="text-start">DESCRIPTION</th>
+                            <th class="text-end text-nowrap" style="width: 13%;">UNIT PRICE (<t t-out="doc.currency_id.name"/>)</th>
+                            <th class="text-end text-nowrap" style="width: 9%;">DISC (%)</th>
+                            <th class="text-end text-nowrap" style="width: 14%;">TOTAL (<t t-out="doc.currency_id.name"/>)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="[r for r in doc._ahps_report_rows(min_rows=0) if r]" t-as="row">
+                            <t t-set="style" t-value="row.get('style')"/>
+                            <tr t-if="style in ('section', 'subsection')" class="o_line_section">
+                                <td colspan="7"><strong t-out="row['desc']"/></td>
+                            </tr>
+                            <tr t-elif="style in ('note', 'note_title')" style="page-break-inside: avoid;">
+                                <td colspan="3"/>
+                                <td colspan="4" class="py-0" t-att-style="'background-color: #eef6f0; border-left: 3px solid %s; padding-top: %s !important; padding-bottom: 2px !important;%s' % (ahps_c2, '6px' if style == 'note_title' else '1px', ' font-weight: bold;' if style == 'note_title' else '')">
+                                    <t t-out="row['desc']"/>
+                                </td>
+                            </tr>
+                            <tr t-elif="style == 'extra'">
+                                <td colspan="3" class="pt-0"/>
+                                <td colspan="4" class="pt-0" style="font-size: 0.9em;" t-out="row['desc']"/>
+                            </tr>
+                            <tr t-else="">
+                                <td class="py-1" t-out="row.get('pos')"/>
+                                <td class="py-1 text-end" t-out="row.get('qty')"/>
+                                <td class="py-1 text-nowrap" t-out="row.get('code')"/>
+                                <td class="py-1" t-out="row.get('desc')"/>
+                                <td class="py-1 text-end text-nowrap" t-out="row.get('price')"/>
+                                <td class="py-1 text-end" t-out="row.get('disc') or '-'"/>
+                                <td class="py-1 text-end text-nowrap o_price_total" t-out="row.get('total')"/>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </t>
+        </xpath>
+
+        <!-- the payment terms are listed in the terms block below -->
+        <xpath expr="//p[span[@t-field='doc.payment_term_id.note']]" position="attributes">
+            <attribute name="t-if">doc.company_id.ahps_use_document_design and not is_html_empty(doc.payment_term_id.note)</attribute>
+        </xpath>
+
+        <!-- terms, bank details, contact line and the Managing Director's signature -->
         <xpath expr="//div[@name='so_total_summary']" position="after">
             <t t-set="ahps_co" t-value="doc.company_id.sudo()"/>
-            <t t-set="ahps_banks" t-value="ahps_co._ahps_bank_accounts()"/>
-            <div t-if="not ahps_co.ahps_use_document_design" class="mt-4" name="ahps_bank_details" style="page-break-inside: avoid;">
-                <t t-if="ahps_banks">
-                    <div class="fw-bold">BANK PAYMENT DETAILS:</div>
-                    <div t-out="ahps_banks[0].bank_name"/>
-                    <div>Account Name: <t t-out="ahps_banks[0].partner_id.name"/></div>
+            <t t-if="not ahps_co.ahps_use_document_design">
+                <t t-set="ahps_banks" t-value="ahps_co._ahps_bank_accounts()"/>
+                <t t-set="ahps_sig" t-value="doc._ahps_signature_data()"/>
+                <div class="mt-3" name="ahps_terms" style="page-break-inside: avoid;">
+                    <div class="fw-bold">TERMS AND CONDITIONS:</div>
                     <table class="table-borderless" style="border: 0 none;">
-                        <tr t-foreach="ahps_banks" t-as="bank">
-                            <td class="p-0 pe-2" style="border: 0 none; white-space: nowrap;"><t t-if="bank_first">Account No.</t></td>
-                            <td class="p-0" style="border: 0 none;"><t t-out="bank.account_number"/><t t-set="bcur" t-value="bank._ahps_currency()"/><t t-if="bcur"> (<t t-out="bcur.name"/>)</t></td>
-                        </tr>
-                        <tr t-if="ahps_banks[0].bank_bic">
-                            <td class="p-0 pe-2" style="border: 0 none;"/>
-                            <td class="p-0" style="border: 0 none;">Swift Code <t t-out="ahps_banks[0].bank_bic"/></td>
-                        </tr>
+                        <tr><td class="p-0 pe-4" style="border: 0 none;">Delivery Terms</td><td class="p-0" style="border: 0 none;" t-out="doc._ahps_delivery_terms()"/></tr>
+                        <tr t-if="doc.ahps_port_loading"><td class="p-0 pe-4" style="border: 0 none;">Port of Loading</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_loading"/></tr>
+                        <tr><td class="p-0 pe-4" style="border: 0 none;">Lead Time</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_lead_time or 'N/A'"/></tr>
+                        <tr><td class="p-0 pe-4" style="border: 0 none;">Packing Details</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_packing_details or 'N/A'"/></tr>
+                        <tr><td class="p-0 pe-4" style="border: 0 none;">Gross Weight</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_gross_weight or 'N/A'"/></tr>
+                        <tr><td class="p-0 pe-4" style="border: 0 none;">Payment Terms</td><td class="p-0" style="border: 0 none;" t-out="doc.payment_term_id.name or 'N/A'"/></tr>
+                        <tr t-if="ahps_co.ahps_handling_charges"><td class="p-0 pe-4" style="border: 0 none;">Handling Charges</td><td class="p-0" style="border: 0 none;" t-out="ahps_co.ahps_handling_charges"/></tr>
                     </table>
-                </t>
-                <div class="fw-bold mt-3">
-                    <div>In case you have any questions about this <t t-out="'proforma invoice' if env.context.get('proforma') else 'quotation'"/>,</div>
-                    <div>please contact aHPS Ltd. / Tel. <t t-out="ahps_co.ahps_sales_phone or ahps_co.phone"/> / <t t-out="ahps_co.ahps_sales_email or ahps_co.email"/></div>
-                    <div>Thank You For Your Business</div>
                 </div>
-            </div>
+                <div class="row mt-3" name="ahps_bank_details" style="page-break-inside: avoid;">
+                    <div class="col-7">
+                        <t t-if="ahps_banks">
+                            <div class="fw-bold">BANK PAYMENT DETAILS:</div>
+                            <div t-out="ahps_banks[0].bank_name"/>
+                            <div>Account Name: <t t-out="ahps_banks[0].partner_id.name"/></div>
+                            <table class="table-borderless" style="border: 0 none;">
+                                <tr t-foreach="ahps_banks" t-as="bank">
+                                    <td class="p-0 pe-2" style="border: 0 none; white-space: nowrap;"><t t-if="bank_first">Account No.</t></td>
+                                    <td class="p-0" style="border: 0 none;"><t t-out="bank.account_number"/><t t-set="bcur" t-value="bank._ahps_currency()"/><t t-if="bcur"> (<t t-out="bcur.name"/>)</t></td>
+                                </tr>
+                                <tr t-if="ahps_banks[0].bank_bic">
+                                    <td class="p-0 pe-2" style="border: 0 none;"/>
+                                    <td class="p-0" style="border: 0 none;">Swift Code <t t-out="ahps_banks[0].bank_bic"/></td>
+                                </tr>
+                            </table>
+                        </t>
+                        <div class="fw-bold mt-3">
+                            <div>In case you have any questions about this <t t-out="'proforma invoice' if env.context.get('proforma') else 'quotation'"/>,</div>
+                            <div>please contact aHPS Ltd. / Tel. <t t-out="ahps_co.ahps_sales_phone or ahps_co.phone"/> / <t t-out="ahps_co.ahps_sales_email or ahps_co.email"/></div>
+                            <div>Thank You For Your Business</div>
+                        </div>
+                    </div>
+                    <div t-if="ahps_sig" class="col-5 text-center" name="ahps_signature">
+                        <div>For <t t-out="ahps_co.name"/></div>
+                        <div style="position: relative; height: 95px;">
+                            <img t-att-src="image_data_uri(ahps_sig['signature'])" style="height: 55px; max-width: 180px; margin-top: 25px;"/>
+                            <img t-if="ahps_sig['stamp']" t-att-src="image_data_uri(ahps_sig['stamp'])"
+                                 style="position: absolute; right: 0; top: 0; height: 95px; max-width: 120px; opacity: 0.9;"/>
+                        </div>
+                        <div class="border-top pt-1 fw-bold" t-out="ahps_sig['name']"/>
+                    </div>
+                </div>
+            </t>
         </xpath>
     </template>
 </odoo>
