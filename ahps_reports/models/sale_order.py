@@ -231,7 +231,8 @@ class SaleOrder(models.Model):
         reasons = []
         limit = company.ahps_approval_amount
         if limit and self.currency_id:
-            eur = self._ahps_base_currency()
+            # the limit is always in EUR, whatever the base price list is
+            eur = self.env.ref("base.EUR")
             amount = self.currency_id._convert(
                 self.amount_total, eur, company, self.date_order or fields.Date.context_today(self))
             if float_compare(amount, limit, precision_rounding=eur.rounding) > 0:
