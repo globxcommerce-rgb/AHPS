@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_ahps_sales" model="ir.ui.view">
+        <field name="name">sale.order.form.ahps.sales</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <!-- header -->
+            <xpath expr="//header" position="inside">
+                <field name="ahps_pricing_expired" invisible="1"/>
+                <field name="ahps_block_overridable" invisible="1"/>
+                <field name="ahps_exception_approved_by_id" invisible="1"/>
+                <button name="action_ahps_revalidate_pricing" type="object" string="Re-validate Pricing"
+                        class="btn-primary" invisible="not ahps_pricing_expired"
+                        help="Compare the quoted prices with today's price list and exchange rate, and extend the validity if aHPS is not exposed."/>
+                <button name="action_ahps_new_version" type="object" string="New Version"
+                        invisible="state not in ('draft', 'sent')"
+                        help="Copy this quotation as the next version (.V1, .V2 ...) and cancel this one."
+                        confirm="This quotation will be cancelled and replaced by a new version. Continue?"/>
+                <button name="action_ahps_request_exception" type="object" string="Request Exception"
+                        invisible="not ahps_block_overridable"/>
+                <button name="action_ahps_approve_exception" type="object" string="Approve Exception"
+                        invisible="not ahps_block_overridable" groups="ahps_reports.group_ahps_quote_approver"/>
+            </xpath>
+
+            <!-- banners -->
+            <xpath expr="//div[@name='button_box']" position="before">
+                <div class="alert alert-danger mb-2" role="alert" invisible="not ahps_block_message">
+                    <strong>Cannot be confirmed yet:</strong>
+                    <field name="ahps_block_message" readonly="1"/>
+                </div>
+                <div class="alert alert-info mb-2" role="status" invisible="not ahps_superseded_by_id">
+                    Replaced by <field name="ahps_superseded_by_id" readonly="1" class="fw-bold"/>
+                </div>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ahps_view_versions" type="object" class="oe_stat_button" icon="fa-clone"
+                        invisible="ahps_version_count &lt; 2">
+                    <field name="ahps_version_count" widget="statinfo" string="Versions"/>
+                </button>
+                <button name="action_ahps_view_snapshots" type="object" class="oe_stat_button" icon="fa-camera"
+                        invisible="not ahps_snapshot_count">
+                    <field name="ahps_snapshot_count" widget="statinfo" string="Price Snapshots"/>
+                </button>
+            </xpath>
+
+            <!-- top-up and payment term detail -->
+            <xpath expr="//field[@name='payment_term_id']" position="after">
+                <field name="ahps_payment_term_detail" placeholder="e.g. LC confirmed, at sight / CAD against B/L"/>
+                <field name="ahps_topup_percent" readonly="state not in ('draft', 'sent')"/>
+            </xpath>
+
+            <!-- order lines -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='discount']" position="before">
+                <field name="ahps_topup_percent" string="Top-up %" optional="show" width="60px"
+                       readonly="parent.state not in ('draft', 'sent')"/>
+                <field name="ahps_topup_applied" column_invisible="1" force_save="1"/>
+                <field name="ahps_country_of_origin_id" optional="hide"/>
+                <field name="ahps_hs_code" optional="hide"/>
+            </xpath>
+
+            <!-- customer PO -->
+            <xpath expr="//group[@name='sales_person']/field[@name='client_order_ref']" position="attributes">
+                <attribute name="string">Customer PO No.</attribute>
+            </xpath>
+            <xpath expr="//group[@name='sales_person']/field[@name='client_order_ref']" position="after">
+                <field name="ahps_customer_po_date"/>
+                <field name="ahps_customer_po_amount"/>
+                <field name="ahps_customer_po_file" filename="ahps_customer_po_filename"/>
+                <field name="ahps_customer_po_filename" invisible="1"/>
+            </xpath>
+
+            <!-- reporting -->
+            <xpath expr="//group[@name='sale_reporting']" position="inside">
+                <field name="ahps_revenue_category_id" options="{'no_create': True}"/>
+                <field name="ahps_supplier_id" options="{'no_create': True}"/>
+            </xpath>
+
+            <!-- deposit / exception / validity -->
+            <xpath expr="//group[@name='sale_shipping']" position="after">
+                <group name="ahps_payment" string="Payment &amp; Deposit"
+                       invisible="not ahps_payment_type and not ahps_exception_approved_by_id">
+                    <field name="ahps_payment_type"/>
+                    <field name="ahps_deposit_percent" invisible="ahps_payment_type != 'advance'"/>
+                    <field name="ahps_deposit_required" invisible="ahps_payment_type != 'advance'"/>
+                    <field name="ahps_deposit_received" invisible="ahps_payment_type != 'advance'"/>
+                    <field name="ahps_exception_approved_by_id" invisible="not ahps_exception_approved_by_id"/>
+                    <field name="ahps_exception_date" invisible="not ahps_exception_approved_by_id"/>
+                </group>
+                <group name="ahps_versions" string="Version &amp; Validity"
+                       invisible="not ahps_root_quote_id and not ahps_revalidated_by_id">
+                    <field name="ahps_root_quote_id" invisible="not ahps_root_quote_id"/>
+                    <field name="ahps_version" invisible="not ahps_root_quote_id"/>
+                    <field name="ahps_revalidated_by_id" invisible="not ahps_revalidated_by_id"/>
+                    <field name="ahps_revalidated_date" invisible="not ahps_revalidated_by_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_tree_ahps_sales" model="ir.ui.view">
+        <field name="name">sale.order.list.ahps.sales</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="ahps_revenue_category_id" optional="hide"/>
+                <field name="ahps_supplier_id" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_ahps_sales" model="ir.ui.view">
+        <field name="name">sale.order.search.ahps.sales</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="ahps_supplier_id"/>
+                <filter name="ahps_group_category" string="Revenue Category" context="{'group_by': 'ahps_revenue_category_id'}"/>
+                <filter name="ahps_group_supplier" string="Supplier" context="{'group_by': 'ahps_supplier_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

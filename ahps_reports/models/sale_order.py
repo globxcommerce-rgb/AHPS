@@ -57,6 +57,8 @@ class SaleOrder(models.Model):
     ahps_approved_by_id = fields.Many2one("res.users", string="Approved By", readonly=True, copy=False)
     ahps_approved_date = fields.Datetime(string="Approved On", readonly=True, copy=False)
     ahps_approved_amount = fields.Monetary(string="Approved Amount", readonly=True, copy=False)
+    ahps_approved_fingerprint = fields.Char(readonly=True, copy=False,
+                                            help="Technical: lines as approved (see _ahps_approval_fingerprint).")
     ahps_print_signature = fields.Boolean(
         string="Signed & Stamped", readonly=True, copy=False,
         help="The approver's signature and the company stamp are printed on the quotation / PFI.",
@@ -281,6 +283,7 @@ class SaleOrder(models.Model):
                 "ahps_approved_by_id": self.env.user.id,
                 "ahps_approved_date": fields.Datetime.now(),
                 "ahps_approved_amount": order.amount_total,
+                "ahps_approved_fingerprint": order._ahps_approval_fingerprint(),
                 "ahps_print_signature": sign or order.ahps_print_signature,
             })
             order.activity_feedback(["mail.mail_activity_data_todo"], feedback=self.env._("Approved"))
@@ -300,14 +303,38 @@ class SaleOrder(models.Model):
         self.write({"ahps_print_signature": False})
         return True
 
+    def _ahps_approval_fingerprint(self):
+        """What the approver saw: currency and, per line, product, quantity, unit price and discount.
+
+        Any change to these after approval (e.g. a discount moved to another line while the total
+        stays the same) removes the approval.
+        """
+        self.ensure_one()
+        digits = self.currency_id.decimal_places or 2
+        parts = [self.currency_id.name or ""]
+        for line in self.order_line.filtered(lambda l: not l.display_type).sorted(lambda l: (l.sequence, l.id or 0)):
+            parts.append("%s|%s|%s|%s" % (
+                line.product_id.id or 0,
+                round(line.product_uom_qty or 0.0, 4),
+                round(line.price_unit or 0.0, digits),
+                round(line.discount or 0.0, 4),
+            ))
+        return ";".join(parts)
+
     def _ahps_reset_approval(self):
-        """A changed total after approval needs a new approval."""
+        """A changed quotation after approval needs a new approval."""
         for order in self.filtered(lambda o: o.ahps_approved_by_id and o.state in ("draft", "sent")):
-            if float_compare(order.amount_total, order.ahps_approved_amount,
-                             precision_rounding=order.currency_id.rounding) != 0:
+            total_changed = float_compare(order.amount_total, order.ahps_approved_amount,
+                                          precision_rounding=order.currency_id.rounding) != 0
+            lines_changed = bool(order.ahps_approved_fingerprint) and \
+                order.ahps_approved_fingerprint != order._ahps_approval_fingerprint()
+            if total_changed or lines_changed:
                 order.write({"ahps_approved_by_id": False, "ahps_approved_date": False,
-                             "ahps_approved_amount": 0.0, "ahps_print_signature": False})
-                order.message_post(body=self.env._("Approval removed: the quotation total changed after approval."))
+                             "ahps_approved_amount": 0.0, "ahps_approved_fingerprint": False,
+                             "ahps_print_signature": False})
+                reason = (self.env._("the quotation total changed") if total_changed
+                          else self.env._("prices, quantities or discounts changed"))
+                order.message_post(body=self.env._("Approval removed: %s after approval.", reason))
 
     def action_quotation_send(self):
         self._ahps_check_approved()
@@ -338,7 +365,7 @@ class SaleOrder(models.Model):
                     order._ahps_apply_rate(order._ahps_quote_rate(order.currency_id))
         if "incoterm" in vals:
             self.filtered(lambda o: o.state in ("draft", "sent"))._ahps_sync_shipping_line()
-        if not {"ahps_approved_by_id", "ahps_approved_amount"} & set(vals):
+        if not {"ahps_approved_by_id", "ahps_approved_amount", "ahps_approved_fingerprint"} & set(vals):
             self._ahps_reset_approval()
         return res
 
@@ -485,7 +512,8 @@ class SaleOrder(models.Model):
     # ---- report helpers ---------------------------------------------------
     def _ahps_report_rows(self, min_rows=30):
         self.ensure_one()
-        return self._ahps_build_rows(self._get_order_lines_to_report(), self.currency_id, "product_uom_qty", min_rows=min_rows)
+        return self._ahps_build_rows(self._get_order_lines_to_report(), self.currency_id, "product_uom_qty",
+                                     min_rows=min_rows, origin=True)
 
     def _ahps_report_totals(self):
         self.ensure_one()

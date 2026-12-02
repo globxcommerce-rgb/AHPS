@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_product_search_ahps_sales" model="ir.ui.view">
+        <field name="name">sale.report.search.ahps.sales</field>
+        <field name="model">sale.report</field>
+        <field name="inherit_id" ref="sale.view_order_product_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="ahps_revenue_category_id"/>
+                <field name="ahps_supplier_id"/>
+                <filter name="ahps_group_category" string="Revenue Category" context="{'group_by': 'ahps_revenue_category_id'}"/>
+                <filter name="ahps_group_supplier" string="Supplier" context="{'group_by': 'ahps_supplier_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

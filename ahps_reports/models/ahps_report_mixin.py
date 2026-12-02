@@ -88,7 +88,18 @@ class AhpsReportMixin(models.AbstractModel):
         return lines or [""]
 
     @api.model
-    def _ahps_build_rows(self, lines, currency, qty_field, min_rows=0, part_number=None, spacer=True):
+    def _ahps_origin_text(self, product):
+        """'Origin: Germany | HS Code: 9027.10' for quotations (FRD 2.1: country of origin and HS code per article)."""
+        tmpl = product.product_tmpl_id
+        parts = []
+        if tmpl.ahps_country_of_origin_id:
+            parts.append("Origin: %s" % tmpl.ahps_country_of_origin_id.name)
+        if tmpl.ahps_hs_code:
+            parts.append("HS Code: %s" % tmpl.ahps_hs_code)
+        return " | ".join(parts)
+
+    @api.model
+    def _ahps_build_rows(self, lines, currency, qty_field, min_rows=0, part_number=None, spacer=True, origin=False):
         """Turn order/invoice lines into the rows of the aHPS line grid.
 
         Each product line becomes one row with position, quantity, code and amounts,
@@ -137,6 +148,10 @@ class AhpsReportMixin(models.AbstractModel):
             })
             for extra in desc[1:]:
                 rows.append({"desc": extra, "style": "extra"})
+            if origin and product and not product.product_tmpl_id.ahps_charge_type:
+                origin_text = self._ahps_origin_text(product)
+                if origin_text:
+                    rows.append({"desc": origin_text, "style": "extra"})
         bottom = []
         for note in bottom_notes:
             texts = (note.name or "").split("\n")

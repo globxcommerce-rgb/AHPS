@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_property_form_ahps_sales" model="ir.ui.view">
+        <field name="name">res.partner.property.form.ahps.sales</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='property_payment_term_id']" position="after">
+                <field name="ahps_payment_type" invisible="parent_id"/>
+                <field name="ahps_deposit_percent" invisible="parent_id or ahps_payment_type != 'advance'"
+                       required="ahps_payment_type == 'advance'"/>
+                <field name="ahps_payment_term_detail" invisible="parent_id"
+                       placeholder="e.g. Letter of Credit – confirmed, at sight"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

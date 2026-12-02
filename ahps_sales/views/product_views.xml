@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_ahps_sales" model="ir.ui.view">
+        <field name="name">product.template.form.ahps.sales</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="ahps_reports.product_template_form_view_ahps_reports"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='ahps_charge_type']" position="after">
+                <field name="ahps_revenue_category_id" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_pricelist_view_ahps_sales" model="ir.ui.view">
+        <field name="name">product.pricelist.form.ahps.sales</field>
+        <field name="model">product.pricelist</field>
+        <field name="inherit_id" ref="product.product_pricelist_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='item_ids']/list/field[@name='price']" position="after">
+                <field name="ahps_comment" optional="show"/>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <group>
+                    <field name="ahps_changes_need_approval" groups="ahps_reports.group_ahps_quote_approver"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_pricelist_item_form_view_ahps_sales" model="ir.ui.view">
+        <field name="name">product.pricelist.item.form.ahps.sales</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Comment">
+                    <field name="ahps_comment" nolabel="1" colspan="2" placeholder="Note on this article's price"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

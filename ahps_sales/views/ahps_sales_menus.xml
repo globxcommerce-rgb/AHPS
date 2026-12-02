@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_ahps_price_change" name="Price Change Requests" parent="sale.product_menu_catalog"
+              action="action_ahps_price_change" sequence="40" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_ahps_revenue_category" name="Revenue Categories" parent="sale.menu_sale_config"
+              action="action_ahps_revenue_category" sequence="40" groups="sales_team.group_sale_manager"/>
+</odoo>

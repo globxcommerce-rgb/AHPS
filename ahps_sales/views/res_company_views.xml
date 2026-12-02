@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_ahps_sales" model="ir.ui.view">
+        <field name="name">res.company.form.ahps.sales</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="ahps_reports.view_company_form_ahps_reports"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='ahps_approval_on_discount']" position="after">
+                <field name="ahps_approval_on_topup"/>
+                <field name="ahps_price_change_approval"/>
+            </xpath>
+            <xpath expr="//page[@name='ahps_documents']/group[1]" position="after">
+                <group>
+                    <group string="Order Controls">
+                        <field name="ahps_overdue_block_days"/>
+                        <field name="ahps_expiry_reminder_days"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
