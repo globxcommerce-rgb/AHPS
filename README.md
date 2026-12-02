@@ -6,7 +6,7 @@ Custom modules for Advanced Helios Process Solutions Ltd (aHPS), implemented by 
 |---|---|
 | `ahps_kyc` | KYC for customers **and** suppliers: separate, locked online forms for customers and suppliers (the form follows *Registers As* on the contact), KYC tab and documents, workflow (Send KYC Link → Submitted → Approve / Reject), customer ID `CYYYY.NNN` / supplier ID `SYYYY.NNN`, customer categories as contact tags, duplicate-company warning, blocks sending/confirming quotations and posting invoices until the KYC is approved |
 | `ahps_reports` | aHPS document layouts: Quotation (instruments / spare parts / service), Pro Forma Invoice, Customer Invoice / Credit Note, Request for Quotation, Purchase Order. Partner logos as uploadable records, quotation currency switch (EUR base price list → USD / KES), MD approval and signature |
-| `ahps_sales` | FRD sales controls: top-up margin, quotation versions, price snapshot and re-validation, hard blocks (expired pricing, deposit, credit limit, overdue), expiry reminders, customer PO, invoice check, revenue category / supplier, price change requests |
+| `ahps_sales` | FRD sales controls: top-up margin, quotation versions, hard blocks (expired pricing, deposit, credit limit, overdue), expiry reminders, customer PO, invoice check, revenue category / supplier, price change requests |
 | `ahps_cashflow` | Cash-flow forecast (bank balances, receivables, payables, manual inputs) by week or month |
 
 `ahps_reports` depends on `ahps_kyc` (the customer ID is printed on quotations and PFIs); `ahps_sales` depends on `ahps_reports`. `ahps_cashflow` only needs Accounting.
@@ -84,18 +84,14 @@ Install **aHPS Sales Controls** from Apps. Settings are on the company, *aHPS Do
 * *New Version* copies the quotation as `Q2026.325.V1` (then `.V2` …), cancels the old one and links both
   (*Replaced by*, *Versions* button). The new version needs approval again.
 
-### Price snapshot and expired quotations (CD-03, CD-06)
-* A snapshot of every line (base EUR price today, day's rate, FX risk factor, quote rate, top-up, discount, quoted price)
-  is saved when the quotation is sent, re-validated and confirmed (*Price Snapshots* button).
-  The snapshot list also shows today's base price, today's price and the difference; red lines = aHPS exposed.
-* After the expiration date, *Confirm* is blocked. *Re-validate Pricing* saves a new snapshot: if no line would be
-  quoted higher today, the validity is extended (company quotation validity, default 30 days). If aHPS is exposed,
-  only a Quotation Approver can re-validate; otherwise create a new version.
+### Expired quotations (CD-06)
+* After the expiration date, *Confirm* is blocked: create a new version of the quotation (with checked prices)
+  for the customer to accept.
 * Reminders: the salesperson gets a to-do *Expiry Reminder (days before)* (default 7) before expiry and the day after.
 
 ### Confirmation blocks (CD-06)
 *Confirm* is blocked, with the reasons in a red banner, when:
-* the pricing expired (see above);
+* the pricing expired (create a new version);
 * the customer has an invoice overdue by more than *Block Orders When Overdue More Than (days)* (default 90, 0 = off);
 * the customer is **Advance** and the deposit is not received: the deposit is the posted customer payments that have
   this order in *Deposit For Sales Order* (Accounting › Customers › Payments); the payment is then matched with the

@@ -27,11 +27,7 @@ class SaleOrder(models.Model):
     ahps_superseded_by_id = fields.Many2one("sale.order", string="Replaced By", copy=False, readonly=True)
     ahps_version_count = fields.Integer(compute="_compute_ahps_version_count")
 
-    # ---- price snapshot / validity ------------------------------------------
-    ahps_snapshot_ids = fields.One2many("ahps.price.snapshot", "order_id", string="Price Snapshots")
-    ahps_snapshot_count = fields.Integer(compute="_compute_ahps_snapshot_count")
-    ahps_revalidated_by_id = fields.Many2one("res.users", string="Pricing Re-validated By", readonly=True, copy=False)
-    ahps_revalidated_date = fields.Datetime(string="Pricing Re-validated On", readonly=True, copy=False)
+    # ---- validity -----------------------------------------------------------
     ahps_pricing_expired = fields.Boolean(compute="_compute_ahps_pricing_expired")
 
     # ---- payment type, deposit, exceptions ----------------------------------
@@ -80,11 +76,6 @@ class SaleOrder(models.Model):
             root = order.ahps_root_quote_id or order
             order.ahps_version_count = self.search_count(
                 ["|", ("id", "=", root.id), ("ahps_root_quote_id", "=", root.id)]) if root.id else 0
-
-    @api.depends("ahps_snapshot_ids")
-    def _compute_ahps_snapshot_count(self):
-        for order in self:
-            order.ahps_snapshot_count = len(set(order.ahps_snapshot_ids.mapped("batch")))
 
     @api.depends("validity_date", "state")
     def _compute_ahps_pricing_expired(self):
@@ -193,8 +184,7 @@ class SaleOrder(models.Model):
         blocks = []
         if self.ahps_pricing_expired:
             blocks.append((self.env._(
-                "Pricing expired on %(date)s: re-check the prices and click 'Re-validate Pricing' "
-                "(or create a new version).", date=self.validity_date), False))
+                "Pricing expired on %(date)s: create a new version of the quotation.", date=self.validity_date), False))
         overdue = self._ahps_overdue_invoices()
         if overdue:
             blocks.append((self.env._(
@@ -270,109 +260,6 @@ class SaleOrder(models.Model):
                                                "up to %(amount)s %(cur)s.\n%(blocks)s",
                                                user=self.env.user.name, amount="{:,.2f}".format(order.amount_total),
                                                cur=order.currency_id.name, blocks=message or ""))
-        return True
-
-    # =========================================================================
-    # Price snapshot and re-validation (CD-03)
-    # =========================================================================
-    def _ahps_snapshot_pricelist(self):
-        self.ensure_one()
-        return self._ahps_base_pricelist() or self.pricelist_id
-
-    def _ahps_take_price_snapshot(self, kind):
-        """Record base price (today), rates, top-up, discount and quoted price of every line."""
-        Snapshot = self.env["ahps.price.snapshot"].sudo()
-        snapshots = Snapshot
-        date = fields.Date.context_today(self)
-        for order in self:
-            lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id)
-            if not lines:
-                continue
-            pricelist = order._ahps_snapshot_pricelist()
-            base_currency = pricelist.currency_id or order.company_id.currency_id
-            system_rate = 1.0
-            if order.currency_id != base_currency:
-                try:
-                    system_rate = base_currency._convert(1.0, order.currency_id, order.company_id, date, round=False)
-                except UserError:
-                    system_rate = 0.0
-            quote_rate = 1.0
-            if order.currency_id != base_currency:
-                try:
-                    quote_rate = order._ahps_current_rate()
-                except UserError:
-                    quote_rate = 0.0
-            batch = max(Snapshot.search([("order_id", "=", order.id)]).mapped("batch") or [0]) + 1
-            vals_list = []
-            for line in lines:
-                base_price = pricelist._get_product_price(
-                    line.product_id, line.product_uom_qty or 1.0, uom=line.product_uom_id, date=date,
-                ) if pricelist else 0.0
-                vals_list.append({
-                    "order_id": order.id,
-                    "line_id": line.id,
-                    "batch": batch,
-                    "sequence": line.sequence,
-                    "kind": kind,
-                    "product_id": line.product_id.id,
-                    "name": (line.name or "").split("\n")[0],
-                    "quantity": line.product_uom_qty,
-                    "currency_id": order.currency_id.id,
-                    "base_currency_id": base_currency.id,
-                    "base_price": 0.0 if line._ahps_is_charge_line() else base_price,
-                    "system_rate": system_rate,
-                    "risk_factor": order.ahps_fx_risk_factor if order.currency_id != base_currency else 0.0,
-                    "quote_rate": quote_rate,
-                    "topup_percent": line.ahps_topup_percent,
-                    "discount": line.discount,
-                    "quoted_price": line.price_unit,
-                })
-            snapshots |= Snapshot.create(vals_list)
-        return snapshots
-
-    def action_ahps_take_snapshot(self):
-        self._ahps_take_price_snapshot("manual")
-        return self.action_ahps_view_snapshots()
-
-    def action_ahps_view_snapshots(self):
-        self.ensure_one()
-        latest = max(self.ahps_snapshot_ids.mapped("batch") or [0])
-        return {
-            "type": "ir.actions.act_window",
-            "name": self.env._("Price Snapshots: %s", self.name),
-            "res_model": "ahps.price.snapshot",
-            "view_mode": "list",
-            "domain": [("order_id", "=", self.id)],
-            "context": {"search_default_group_batch": 1, "ahps_latest_batch": latest},
-        }
-
-    def action_ahps_revalidate_pricing(self):
-        """Joyce's check when a PO arrives after expiry: supplier price and FX still OK -> extend validity.
-
-        A new snapshot records today's base prices and rate against the quoted prices; if any line
-        would be quoted higher today, aHPS is exposed and only the Managing Director can re-validate.
-        """
-        is_approver = self.env.user.has_group(APPROVER_GROUP)
-        for order in self:
-            if order.state not in ("draft", "sent"):
-                raise UserError(self.env._("Only quotations can be re-validated."))
-            snapshots = order._ahps_take_price_snapshot("revalidated")
-            exposed = snapshots.filtered(lambda s: s.exposed and not s.line_id._ahps_is_charge_line())
-            if exposed and not is_approver:
-                raise UserError(self.env._(
-                    "Today's price is higher than the quoted price on: %(lines)s.\n"
-                    "aHPS is exposed: create a new version of the quotation for the customer to accept, "
-                    "or ask the Managing Director to re-validate it.",
-                    lines=", ".join("%s (+%.1f%%)" % (s.name, s.difference_percent) for s in exposed)))
-            days = order.company_id.quotation_validity_days or 30
-            order.write({
-                "validity_date": fields.Date.context_today(order) + timedelta(days=days),
-                "ahps_revalidated_by_id": self.env.user.id,
-                "ahps_revalidated_date": fields.Datetime.now(),
-            })
-            note = self.env._(" (re-validated although exposed on %s line(s))", len(exposed)) if exposed else ""
-            order.message_post(body=self.env._("Pricing re-validated by %(user)s until %(date)s%(note)s.",
-                                               user=self.env.user.name, date=order.validity_date, note=note))
         return True
 
     # =========================================================================
@@ -461,14 +348,7 @@ class SaleOrder(models.Model):
         return orders
 
     def write(self, vals):
-        new_state = vals.get("state")
-        changing = self.filtered(lambda o: o.state != new_state) if new_state in ("sent", "sale") else self.browse()
-        if new_state == "sale":
-            # the price on the day of confirmation, before the lines are locked
-            changing._ahps_take_price_snapshot("confirmed")
         res = super().write(vals)
-        if new_state == "sent":
-            changing._ahps_take_price_snapshot("sent")
         if "ahps_topup_percent" in vals:
             for order in self.filtered(lambda o: o.state in ("draft", "sent")):
                 lines = order.order_line.filtered(lambda l: not l.display_type and not l._ahps_is_charge_line()

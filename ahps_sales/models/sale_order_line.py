@@ -18,7 +18,7 @@ class SaleOrderLine(models.Model):
     ahps_hs_code = fields.Char(related="product_id.product_tmpl_id.ahps_hs_code", string="HS Code")
 
     def _ahps_is_charge_line(self):
-        """Shipping / other charge lines (product 'Document Charge Type' set): no top-up, not in snapshots' exposure."""
+        """Shipping / other charge lines (product 'Document Charge Type' set): no top-up."""
         self.ensure_one()
         return bool(self.product_id.product_tmpl_id.ahps_charge_type)
 

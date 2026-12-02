@@ -11,9 +11,6 @@
                 <field name="ahps_pricing_expired" invisible="1"/>
                 <field name="ahps_block_overridable" invisible="1"/>
                 <field name="ahps_exception_approved_by_id" invisible="1"/>
-                <button name="action_ahps_revalidate_pricing" type="object" string="Re-validate Pricing"
-                        class="btn-primary" invisible="not ahps_pricing_expired"
-                        help="Compare the quoted prices with today's price list and exchange rate, and extend the validity if aHPS is not exposed."/>
                 <button name="action_ahps_new_version" type="object" string="New Version"
                         invisible="state not in ('draft', 'sent')"
                         help="Copy this quotation as the next version (.V1, .V2 ...) and cancel this one."
@@ -38,10 +35,6 @@
                 <button name="action_ahps_view_versions" type="object" class="oe_stat_button" icon="fa-clone"
                         invisible="ahps_version_count &lt; 2">
                     <field name="ahps_version_count" widget="statinfo" string="Versions"/>
-                </button>
-                <button name="action_ahps_view_snapshots" type="object" class="oe_stat_button" icon="fa-camera"
-                        invisible="not ahps_snapshot_count">
-                    <field name="ahps_snapshot_count" widget="statinfo" string="Price Snapshots"/>
                 </button>
             </xpath>
 
@@ -88,12 +81,9 @@
                     <field name="ahps_exception_approved_by_id" invisible="not ahps_exception_approved_by_id"/>
                     <field name="ahps_exception_date" invisible="not ahps_exception_approved_by_id"/>
                 </group>
-                <group name="ahps_versions" string="Version &amp; Validity"
-                       invisible="not ahps_root_quote_id and not ahps_revalidated_by_id">
-                    <field name="ahps_root_quote_id" invisible="not ahps_root_quote_id"/>
-                    <field name="ahps_version" invisible="not ahps_root_quote_id"/>
-                    <field name="ahps_revalidated_by_id" invisible="not ahps_revalidated_by_id"/>
-                    <field name="ahps_revalidated_date" invisible="not ahps_revalidated_by_id"/>
+                <group name="ahps_versions" string="Version" invisible="not ahps_root_quote_id">
+                    <field name="ahps_root_quote_id"/>
+                    <field name="ahps_version"/>
                 </group>
             </xpath>
         </field>

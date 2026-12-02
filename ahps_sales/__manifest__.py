@@ -1,14 +1,12 @@
 {
     "name": "aHPS Sales Controls",
-    "version": "20.0.1.0.0",
-    "summary": "aHPS quotation controls: top-up margin, versions, price snapshot, hard blocks",
+    "version": "20.0.1.1.0",
+    "summary": "aHPS quotation controls: top-up margin, versions, hard blocks",
     "description": """
 Sales controls from the aHPS Functional Requirement Document (FRD):
 
 * Top-up margin per quotation or line, with Managing Director approval (FRD 2.1)
 * Quotation versions Q2026.325.V1, .V2 ... with the earlier versions kept (FRD 2.1)
-* Price snapshot per quotation line (base EUR price, FX rate, risk factor, quoted price),
-  re-check and re-validation of expired quotations (CD-03)
 * Hard blocks on confirmation (CD-06): expired pricing, advance customers without the
   required deposit, credit limit exceeded, long-overdue customers; MD exception approval
 * Quotation expiry reminders to the salesperson
@@ -31,7 +29,6 @@ Sales controls from the aHPS Functional Requirement Document (FRD):
         "views/res_partner_views.xml",
         "views/product_views.xml",
         "views/ahps_revenue_category_views.xml",
-        "views/ahps_price_snapshot_views.xml",
         "views/ahps_price_change_views.xml",
         "views/sale_order_views.xml",
         "views/account_payment_views.xml",
