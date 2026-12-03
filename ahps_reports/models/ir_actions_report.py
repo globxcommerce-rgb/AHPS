@@ -12,6 +12,7 @@ AHPS_REPORTS = {
     "purchase.report_purchaseorder",
     "purchase.report_purchasequotation",
     "ahps_reports.report_packing_list",
+    "stock.report_deliveryslip",
 }
 
 
