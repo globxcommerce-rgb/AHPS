@@ -4,6 +4,7 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+COMPLETION_GROUP = "ahps_service.group_ahps_service_completion"
 COMPLETION_REPORT = "ahps_service.report_service_completion"
 TIMESHEET_REPORT = "ahps_service.report_service_timesheet"
 
@@ -36,6 +37,9 @@ class ProjectTask(models.Model):
         string="Service Time Sheet No.", copy=False, readonly=True,
         help="AHPS/SERV/2026.001, given the first time the Service Time Sheet is printed.")
     ahps_sign_request_count = fields.Integer(compute="_compute_ahps_sign_request_count")
+    ahps_completion_notified = fields.Boolean(
+        copy=False, readonly=True,
+        help="Technical: the Service Completion Notification group got its to-do for this task.")
 
     def _compute_ahps_sign_request_count(self):
         SignRequest = self.env["sign.request"].sudo()
@@ -170,6 +174,47 @@ class ProjectTask(models.Model):
     def _ahps_ensure_service_ref(self):
         for task in self.filtered(lambda t: not t.ahps_service_ref):
             task.sudo().write({"ahps_service_ref": self.env["ir.sequence"].next_by_code("ahps.service.timesheet")})
+
+    # ------------------------------------------------------------------
+    # Service completed: to-do for the Service Completion Notification group
+    # ------------------------------------------------------------------
+    def _ahps_is_done(self):
+        self.ensure_one()
+        return self.state == "1_done" or bool(self.stage_id.fold)
+
+    def write(self, vals):
+        watch = "state" in vals or "stage_id" in vals
+        was_done = {task.id: task._ahps_is_done() for task in self} if watch else {}
+        res = super().write(vals)
+        if watch:
+            self.filtered(
+                lambda t: t.ahps_is_completion_form and not t.is_template and not t.ahps_completion_notified
+                and not was_done.get(t.id) and t._ahps_is_done()
+            )._ahps_notify_service_completed()
+        return res
+
+    def _ahps_notify_service_completed(self):
+        users = self.env.ref(COMPLETION_GROUP, raise_if_not_found=False)
+        users = users.sudo().all_user_ids.filtered(lambda u: u.active and not u.share) if users else self.env["res.users"]
+        for task in self:
+            order = task._ahps_service_order().sudo()
+            target = order or task.sudo()
+            customer = task._ahps_customer()[0]
+            summary = self.env._("Service completed for %(order)s (%(customer)s): invoice the service",
+                                 order=order.name or task.name, customer=customer.name or "")
+            note = self.env._("Service Completion Form %(task)s was marked as done by %(user)s.",
+                              task=task._get_html_link(), user=self.env.user.name)
+            for user in users:
+                target.activity_schedule("mail.mail_activity_data_todo", user_id=user.id,
+                                         summary=summary, note=note)
+            if users:
+                target.message_post(body=self.env._("Service completed: invoicing to-do sent to %s.",
+                                                    ", ".join(users.mapped("name"))))
+            else:
+                target.message_post(body=self.env._(
+                    "Service completed, but nobody is in the 'Service Completion Notification' group "
+                    "(Settings > Users) to get the invoicing to-do."))
+            task.sudo().ahps_completion_notified = True
 
     # ------------------------------------------------------------------
     # Buttons

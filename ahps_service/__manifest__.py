@@ -1,6 +1,6 @@
 {
     "name": "aHPS Service Documents",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "summary": "Service Completion Form and Service Time Sheet on project tasks, sent for signature with Sign",
     "description": """
 Service documents for projects created from a sales order (project templates):
@@ -13,6 +13,8 @@ Service documents for projects created from a sales order (project templates):
   service start / end and technician from the timesheets, technician and customer sign-off
 * Service Time Sheet (AHPS/SERV/2026.001): client details, the timesheet lines (date, day, description,
   hours), client and service provider declarations and sign-off
+* When the Service Completion Form task is done (Done status or a closing stage), the users of the
+  Service Completion Notification group get a to-do on the sales order to invoice the service
 * Preview either PDF, or upload it to Sign to place the signature fields and send it for signing;
   signature requests stay linked to the task
 """,
@@ -22,6 +24,7 @@ Service documents for projects created from a sales order (project templates):
     "license": "LGPL-3",
     "depends": ["ahps_reports", "sale_timesheet", "sign"],
     "data": [
+        "security/ahps_service_security.xml",
         "data/ir_sequence_data.xml",
         "report/ahps_service_templates.xml",
         "views/project_task_views.xml",

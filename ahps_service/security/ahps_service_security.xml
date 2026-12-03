@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_groups_privilege_ahps_service" model="res.groups.privilege">
+        <field name="name">Service Completion</field>
+        <field name="sequence">60</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <record id="group_ahps_service_completion" model="res.groups">
+        <field name="name">Service Completion Notification</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_ahps_service"/>
+        <field name="comment">Gets a to-do to invoice the service when a Service Completion Form task is marked
+            as done. Give this to the people who raise the service invoices.</field>
+    </record>
+</odoo>
