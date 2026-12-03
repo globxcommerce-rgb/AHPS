@@ -7,7 +7,7 @@ Custom modules for Advanced Helios Process Solutions Ltd (aHPS), implemented by 
 | `ahps_kyc` | KYC for customers **and** suppliers: separate, locked online forms for customers and suppliers (the form follows *Registers As* on the contact), KYC tab and documents, workflow (Send KYC Link → Submitted → Approve / Reject), customer ID `CYYYY.NNN` / supplier ID `SYYYY.NNN`, customer categories as contact tags, duplicate-company warning, blocks sending/confirming quotations and posting invoices until the KYC is approved |
 | `ahps_reports` | aHPS document layouts: Quotation (instruments / spare parts / service), Pro Forma Invoice, Customer Invoice / Credit Note, Request for Quotation, Purchase Order. Partner logos as uploadable records, quotation currency switch (EUR base price list → USD / KES), MD approval and signature |
 | `ahps_sales` | FRD sales controls: top-up margin, quotation versions, hard blocks (expired pricing, deposit, credit limit, overdue), expiry reminders, customer PO, invoice check, revenue category / supplier, price change requests |
-| `ahps_cashflow` | Cash-flow forecast (bank balances, receivables, payables, manual inputs) by week or month |
+| `ahps_cashflow` | Cash projection (bank balances, receivables, payables, editable manual figures) by week or month, with chart, scenarios and actuals |
 
 `ahps_reports` depends on `ahps_kyc` (the customer ID is printed on quotations and PFIs); `ahps_sales` depends on `ahps_reports`. `ahps_cashflow` only needs Accounting.
 
@@ -121,11 +121,28 @@ Customer form, *Sales & Purchase* tab: *Payment Type* (Advance / Credit), *Depos
   sales prices. Others create a *Price Change Request* (Sales › Products) → *Submit* → the MD approves and the price is applied.
   Untick *Changes Need Approval* on a price list to free it.
 
-## Cash-flow forecast (ahps_cashflow 20.0.1.0.0, CD-07)
-Accounting › Reporting › *Cash-Flow Forecast*: choose the start date and the horizon (weeks or months), *Compute Forecast*.
-* Opening = balance of the bank / cash accounts and the outstanding receipts / payments accounts on the start date.
-* Collections and payments = open customer invoices and supplier bills by due date (overdue items in the first period,
-  unless unticked).
-* *Cash-Flow Manual Inputs* (same menu): payroll, planned withdrawals, taxes … once or monthly.
-* Each period shows opening, collections, payments, other in / out, net and closing (red when negative); the list icon
-  and *All Details* show every amount.
+## Cash projection (ahps_cashflow 20.0.1.1.0, CD-07)
+Accounting › Reporting › *Cash Projections*:
+1. New projection (a *scenario*, e.g. "Base case"): start date, horizon in weeks or months, *Compute*.
+   * Opening cash = balance of the bank / cash and outstanding receipts / payments accounts before the start date.
+   * Collections / Bill Payments = open customer invoices / supplier bills by due date (overdue in the first period,
+     unless unticked). *Invoices & Bills* and the icon on a period list them.
+   * Other In / Other Out are pre-filled from *Cash-Flow Manual Inputs* (payroll, withdrawals, taxes … once or monthly).
+2. Type your own figures in the table: *Collections Adj.* / *Payments Adj.* (e.g. -20,000 when a customer pays late),
+   *Other In* / *Other Out*. Net, closing cash, the totals and the chart update immediately and carry into the
+   following periods. *Compute* again refreshes the accounting figures and keeps your figures;
+   *Reload Manual Inputs* replaces Other In / Out.
+3. Chart: green / red bars = cash in / out, blue line = projected closing cash (red dots and zone below zero).
+4. Scenarios: *Duplicate* a projection and change the figures; *Compare Cash Scenarios* shows the closing cash of
+   each scenario as lines.
+5. *Approve as Baseline* (accounting administrators) freezes the projection. Actuals come from accounting:
+   posted journal items on the bank, cash and outstanding accounts, netted per journal entry (a payment matched with
+   a bank statement line is counted once), plus confirmed payments without a journal entry. Internal transfers
+   (paired transfer payments, entries against the internal transfer account) are left out. *Refresh Actuals*, or the
+   daily scheduled action *aHPS: refresh cash projection actuals*. The chart adds the actual closing cash (dashed).
+6. *Cash Movements* opens the journal items behind the actuals, grouped by account; *Payments Not in Bank Yet* lists
+   the payments counted without a journal entry.
+7. *Close with Actuals* (administrators) computes the actuals one last time, freezes them and posts the projection
+   versus actual summary in the chatter. Closed projections can be archived; only drafts can be deleted.
+8. *Cash Projection vs Actual* (and *Analysis*): pivot of projected and actual cash in / out per month, graph of the
+   net variance, *Behind Forecast* filter = started periods where the actual cash is below the projected cash.

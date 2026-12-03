@@ -1,6 +1,10 @@
 id,name,model_id,group_id/id,operation,domain
 access_ahps_cashflow_manual_readonly,ahps.cashflow.manual readonly,ahps.cashflow.manual,account.group_account_readonly,r,
 access_ahps_cashflow_manual_user,ahps.cashflow.manual user,ahps.cashflow.manual,account.group_account_user,crud,
-access_ahps_cashflow_forecast_readonly,ahps.cashflow.forecast readonly,ahps.cashflow.forecast,account.group_account_readonly,crud,
-access_ahps_cashflow_forecast_line_readonly,ahps.cashflow.forecast.line readonly,ahps.cashflow.forecast.line,account.group_account_readonly,crud,
-access_ahps_cashflow_forecast_detail_readonly,ahps.cashflow.forecast.detail readonly,ahps.cashflow.forecast.detail,account.group_account_readonly,crud,
+access_ahps_cashflow_projection_readonly,ahps.cashflow.projection readonly,ahps.cashflow.projection,account.group_account_readonly,r,
+access_ahps_cashflow_projection_user,ahps.cashflow.projection user,ahps.cashflow.projection,account.group_account_user,cru,
+access_ahps_cashflow_projection_manager,ahps.cashflow.projection manager,ahps.cashflow.projection,account.group_account_manager,crud,
+access_ahps_cashflow_projection_line_readonly,ahps.cashflow.projection.line readonly,ahps.cashflow.projection.line,account.group_account_readonly,r,
+access_ahps_cashflow_projection_line_user,ahps.cashflow.projection.line user,ahps.cashflow.projection.line,account.group_account_user,crud,
+access_ahps_cashflow_projection_detail_readonly,ahps.cashflow.projection.detail readonly,ahps.cashflow.projection.detail,account.group_account_readonly,r,
+access_ahps_cashflow_projection_detail_user,ahps.cashflow.projection.detail user,ahps.cashflow.projection.detail,account.group_account_user,crud,
