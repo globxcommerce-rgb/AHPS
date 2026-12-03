@@ -7,11 +7,36 @@ class AccountMove(models.Model):
 
     ahps_port_loading = fields.Char(string="Port of Loading")
     ahps_final_destination = fields.Char(string="Final Destination")
+    # packing list
+    ahps_packing_details = fields.Text(
+        string="Packing Details",
+        help="Printed above the lines of the packing list, e.g. 'Cardboard Box' and 'Dim: 43 x 35 x 32 CM'. "
+             "Taken from the sales order.")
+    ahps_gross_weight = fields.Char(string="Gross Weight", help="e.g. 6.4 KG. Taken from the sales order.")
+
+    def _ahps_packing_list_number(self):
+        """PL2026087 for invoice INV2026087 (same number, PL prefix)."""
+        self.ensure_one()
+        name = self.name if self.name and self.name != "/" else ""
+        if name.upper().startswith("INV"):
+            return "PL" + name[3:]
+        return ("PL " + name) if name else ""
+
+    def _ahps_packing_rows(self, min_rows=0):
+        """Lines of the packing list: goods only (no shipping, documentation or other charges, no services)."""
+        self.ensure_one()
+        lines = self.invoice_line_ids.sorted("sequence").filtered(
+            lambda l: l.display_type != "product" or (
+                l.product_id and l.product_id.type != "service" and not l.product_id.product_tmpl_id.ahps_charge_type))
+        return self._ahps_build_rows(lines, self.currency_id, "quantity", min_rows=min_rows,
+                                     weight_field="ahps_net_weight")
 
     def _get_name_invoice_report(self):
         self.ensure_one()
-        if self.move_type in ("out_invoice", "out_refund") and self.company_id.ahps_use_document_design:
-            return "ahps_reports.report_invoice_document"
+        if self.move_type in ("out_invoice", "out_refund"):
+            if self.company_id.ahps_use_document_design:
+                return "ahps_reports.report_invoice_document"
+            return "ahps_reports.report_invoice_standard"
         return super()._get_name_invoice_report()
 
     # ---- report helpers ---------------------------------------------------
@@ -19,6 +44,7 @@ class AccountMove(models.Model):
         return self.invoice_line_ids.sale_line_ids.order_id
 
     _AHPS_INVOICE_ROWS = 46
+    _AHPS_PACKING_ROWS = 40
 
     def _ahps_report_rows(self, min_rows=38):
         self.ensure_one()
@@ -57,3 +83,16 @@ class AccountMove(models.Model):
         if not self.invoice_incoterm_id:
             return ""
         return " ".join(p for p in (self.invoice_incoterm_id.code, self.incoterm_location) if p)
+
+
+    def action_ahps_preview_invoice(self):
+        return self._ahps_preview_pdf("account.report_invoice")
+
+    def action_ahps_preview_packing_list(self):
+        return self._ahps_preview_pdf("ahps_reports.report_packing_list")
+
+
+class AccountMoveLine(models.Model):
+    _inherit = "account.move.line"
+
+    ahps_net_weight = fields.Char(string="Net Weight", help="Total net weight of the line for the packing list, e.g. 4.455 KG.")

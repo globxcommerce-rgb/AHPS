@@ -91,3 +91,7 @@ class PurchaseOrder(models.Model):
         if not self.incoterm_id:
             return ""
         return " ".join(p for p in (self.incoterm_id.code, self.incoterm_location) if p)
+
+    def action_ahps_preview_pdf(self):
+        report = "purchase.report_purchasequotation" if self.state in ("draft", "sent", "to approve") else "purchase.report_purchaseorder"
+        return self._ahps_preview_pdf(report)

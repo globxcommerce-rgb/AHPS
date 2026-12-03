@@ -1,6 +1,6 @@
 {
     "name": "aHPS Document Templates",
-    "version": "20.0.1.3.2",
+    "version": "20.0.1.4.0",
     "summary": "aHPS layouts for Quotation, Pro Forma Invoice, Invoice, RFQ and Purchase Order",
     "description": """
 Prints the aHPS business documents in the client's own formats:
@@ -30,6 +30,8 @@ weight, HS code, country of origin, charge type, end user on RFQs) and an
         "report/ahps_sale_templates.xml",
         "report/ahps_invoice_templates.xml",
         "report/ahps_purchase_templates.xml",
+        "report/ahps_packing_list_templates.xml",
+        "report/ahps_standard_templates.xml",
         "views/ahps_document_logo_views.xml",
         "views/res_company_views.xml",
         "views/product_views.xml",

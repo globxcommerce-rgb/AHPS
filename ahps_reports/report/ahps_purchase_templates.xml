@@ -52,16 +52,17 @@
             <t t-set="ahps_rows" t-value="o._ahps_report_rows(min_rows=o._AHPS_PO_ROWS)"/>
             <table class="ahps-grid">
                 <colgroup>
-                    <col style="width: 7%;"/><col style="width: 7%;"/><col style="width: 50%;"/>
+                    <col style="width: 6%;"/><col style="width: 6%;"/><col style="width: 11%;"/><col style="width: 41%;"/>
                     <col style="width: 13%;"/><col style="width: 9%;"/><col style="width: 14%;"/>
                 </colgroup>
                 <thead>
-                    <tr><th>POS</th><th class="c">Qty</th><th>DESCRIPTION</th><th>UNIT PRICE</th><th class="c">DISC (%)</th><th>TOTAL</th></tr>
+                    <tr><th>POS</th><th class="c">Qty</th><th>ART. NO.</th><th>DESCRIPTION</th><th>UNIT PRICE</th><th class="c">DISC (%)</th><th>TOTAL</th></tr>
                 </thead>
                 <tbody>
                     <tr t-foreach="ahps_rows" t-as="row">
                         <td class="c" t-out="row.get('pos', '')"/>
                         <td class="c" t-out="row.get('qty', '')"/>
+                        <td class="c" t-out="row.get('part', '') if row.get('style') == 'product' else ''"/>
                         <td t-att-class="{'section': 'ahps-sec', 'subsection': 'ahps-subsec', 'note_title': 'ahps-notetitle'}.get(row.get('style'), '')" t-out="row.get('desc', '')"/>
                         <td class="r"><t t-if="row.get('price')"><span class="ahps-cur" t-out="row['currency']"/><t t-out="row['price']"/></t></td>
                         <td class="c" t-out="row.get('disc', '')"/>
@@ -116,7 +117,7 @@
         <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
             <tr><td style="border: 1px solid #000; font-weight: bold; width: 50%; padding: 0 3px;">Date</td><td style="border: 1px solid #000; padding: 0 3px;" t-out="o._ahps_fmt_date(o.date_approve or o.date_order, '%d/%m/%Y')"/></tr>
             <tr><td style="border: 1px solid #000; font-weight: bold; padding: 0 3px;">QUOTE #</td><td style="border: 1px solid #000; padding: 0 3px;" t-out="o.partner_ref or ''"/></tr>
-            <tr><td style="border: 1px solid #000; font-weight: bold; padding: 0 3px;">Supplier ID</td><td style="border: 1px solid #000; padding: 0 3px;" t-out="o.partner_id.commercial_partner_id.ref or ''"/></tr>
+            <tr><td style="border: 1px solid #000; font-weight: bold; padding: 0 3px;">Supplier ID</td><td style="border: 1px solid #000; padding: 0 3px;" t-out="o.partner_id.commercial_partner_id.ahps_supplier_number or o.partner_id.commercial_partner_id.ref or ''"/></tr>
             <tr><td style="border: 1px solid #000; font-weight: bold; padding: 0 3px;">PO No.</td><td style="border: 1px solid #000; padding: 0 3px;" t-out="o.name"/></tr>
             <tr><td style="border: 1px solid #000; font-weight: bold; padding: 0 3px;">Delivery Terms</td><td style="border: 1px solid #000; padding: 0 3px;" t-out="o._ahps_delivery_terms()"/></tr>
         </table>
@@ -188,13 +189,13 @@
     <template id="report_purchaseorder_ahps" inherit_id="purchase.report_purchaseorder">
         <xpath expr="//t[@t-call='purchase.report_purchaseorder_document']" position="replace">
             <t t-if="o.company_id.ahps_use_document_design" t-call="ahps_reports.report_purchaseorder_document" t-lang="o.partner_id.lang"/>
-            <t t-else="" t-call="purchase.report_purchaseorder_document" t-lang="o.partner_id.lang"/>
+            <t t-else="" t-call="ahps_reports.report_purchaseorder_standard" t-lang="o.partner_id.lang"/>
         </xpath>
     </template>
     <template id="report_purchasequotation_ahps" inherit_id="purchase.report_purchasequotation">
         <xpath expr="//t[@t-call='purchase.report_purchasequotation_document']" position="replace">
             <t t-if="o.company_id.ahps_use_document_design" t-call="ahps_reports.report_purchasequotation_document" t-lang="o.partner_id.lang"/>
-            <t t-else="" t-call="purchase.report_purchasequotation_document" t-lang="o.partner_id.lang"/>
+            <t t-else="" t-call="ahps_reports.report_purchasequotation_standard" t-lang="o.partner_id.lang"/>
         </xpath>
     </template>
 </odoo>

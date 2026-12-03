@@ -44,6 +44,8 @@
         <t t-set="email" t-value="attn.email or ahps_partner.commercial_partner_id.email"/>
         <div t-if="phone">T: <t t-out="phone"/></div>
         <div t-if="email"><span class="ahps-link">Email:<t t-out="email"/></span></div>
+        <t t-set="fin" t-value="o._ahps_finance_contact(ahps_partner) if o._name == 'account.move' and ahps_heading == 'INVOICE ADDRESS' else False"/>
+        <div t-if="fin">Finance: <span class="ahps-link" t-out="fin.email"/></div>
     </template>
 
     <template id="report_invoice_document">
@@ -139,6 +141,9 @@
         <xpath expr="//t[@t-call='account.report_invoice_document']" position="after">
             <t t-elif="o._get_name_invoice_report() == 'ahps_reports.report_invoice_document'"
                t-call="ahps_reports.report_invoice_document"
+               t-lang="lang"/>
+            <t t-elif="o._get_name_invoice_report() == 'ahps_reports.report_invoice_standard'"
+               t-call="ahps_reports.report_invoice_standard"
                t-lang="lang"/>
         </xpath>
     </template>

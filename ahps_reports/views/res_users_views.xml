@@ -7,7 +7,7 @@
         <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
         <field name="arch" type="xml">
             <xpath expr="//group[@name='other_preferences']" position="inside">
-                <field name="ahps_signature" widget="signature" groups="ahps_reports.group_ahps_quote_approver"
+                <field name="ahps_signature" widget="signature"
                        options="{'full_name': 'name', 'size': [300, 120]}"/>
             </xpath>
         </field>

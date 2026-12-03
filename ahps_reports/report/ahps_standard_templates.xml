@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Odoo standard design ("Use aHPS Document Design" off): Odoo's layout (header, colours, table
+         style, footer from Settings > Document Layout) with the same contents as the aHPS design. -->
+
+    <!-- ===== CUSTOMER INVOICE / CREDIT NOTE ===== -->
+    <template id="report_invoice_standard">
+        <t t-set="o" t-value="o.with_context(lang=lang)"/>
+        <t t-set="ahps_co" t-value="o.company_id.sudo()"/>
+        <t t-set="so" t-value="o._ahps_sale_orders()[:1]"/>
+        <t t-set="t" t-value="o._ahps_report_totals()"/>
+        <t t-set="ahps_partner" t-value="o.partner_id"/>
+        <t t-set="ship" t-value="o.partner_shipping_id or o.partner_id"/>
+        <t t-set="address">
+            <div class="mb-0" t-field="o.partner_id"
+                 t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+            <div t-if="o.partner_id.commercial_partner_id.ahps_customer_number" class="mb-0">Customer ID: <t t-out="o.partner_id.commercial_partner_id.ahps_customer_number"/></div>
+            <div t-if="o.partner_id.commercial_partner_id.vat" class="mb-0">Tax ID: <t t-out="o.partner_id.commercial_partner_id.vat"/></div>
+            <t t-call="ahps_reports.ahps_std_contact_lines"/>
+            <t t-set="fin" t-value="o._ahps_finance_contact(o.partner_id)"/>
+            <div t-if="fin" class="mb-0">Finance: <t t-out="fin.email"/></div>
+        </t>
+        <t t-set="information_block">
+            <strong>Shipping Address</strong>
+            <div t-out="ship" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+        </t>
+        <t t-set="layout_document_title">
+            <span t-if="o.move_type == 'out_refund'">Credit Note </span>
+            <span t-elif="o.state == 'draft'">Draft Invoice </span>
+            <span t-else="">Invoice </span>
+            <span t-if="o.name and o.name != '/'" t-out="o.name"/>
+        </t>
+        <t t-call="web.external_layout">
+            <div class="page">
+                <t t-set="ahps_info" t-value="[kv for kv in [('PO Reference', o.ref or (so.client_order_ref if so else '')), ('Order Date', o._ahps_fmt_date(so.date_order, '%d/%m/%Y') if so else ''), ('aHPS Quote No.', o.invoice_origin), ('Invoice Date', o._ahps_fmt_date(o.invoice_date, '%d/%m/%Y')), ('Due Date', o._ahps_fmt_date(o.invoice_date_due, '%d/%m/%Y')), ('Payment Term', o.invoice_payment_term_id.name), ('Delivery Term', o._ahps_delivery_terms()), ('Port of Loading', o.ahps_port_loading), ('Final Destination', o.ahps_final_destination or ship.country_id.name)] if kv[1]]"/>
+                <div t-foreach="[ahps_info[n:n + 5] for n in range(0, len(ahps_info), 5)]" t-as="chunk" class="row mb-2" id="informations">
+                    <div t-foreach="chunk" t-as="kv" class="col"><strong t-out="kv[0]"/><div t-out="kv[1]"/></div>
+                    <div t-foreach="range(5 - len(chunk))" t-as="pad" class="col" style="border-right: 0 none !important;"/>
+                </div>
+
+                <table class="table o_main_table table-borderless" style="font-size: 0.9em;">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 6%;">POS</th>
+                            <th class="text-end" style="width: 6%;">QTY</th>
+                            <th class="text-start" style="width: 11%;">ART. NO.</th>
+                            <th class="text-start">DESCRIPTION</th>
+                            <th class="text-start" style="width: 11%;">HS CODE</th>
+                            <th class="text-end text-nowrap" style="width: 13%;">UNIT PRICE (<t t-out="o.currency_id.name"/>)</th>
+                            <th class="text-end text-nowrap" style="width: 8%;">DISC (%)</th>
+                            <th class="text-end text-nowrap" style="width: 13%;">TOTAL (<t t-out="o.currency_id.name"/>)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="[r for r in o._ahps_report_rows(min_rows=0) if r]" t-as="row">
+                            <t t-set="ahps_cols" t-value="8"/>
+                            <t t-set="ahps_tariff" t-value="True"/>
+                            <t t-call="ahps_reports.ahps_std_line_row"/>
+                        </t>
+                    </tbody>
+                </table>
+
+                <div class="row" style="page-break-inside: avoid;">
+                    <div class="col-7">
+                        <t t-set="ahps_banks" t-value="o.partner_bank_id or False"/>
+                        <t t-call="ahps_reports.ahps_std_bank_block"/>
+                    </div>
+                    <div class="col-5">
+                        <table class="table table-sm table-borderless">
+                            <tr class="border-top"><td><strong>Net Due</strong></td><td class="text-end"><strong><t t-out="t['symbol']"/> <t t-out="t['net']"/></strong></td></tr>
+                            <tr t-if="t['discount']"><td>Discount</td><td class="text-end"><t t-out="t['symbol']"/> <t t-out="t['discount']"/></td></tr>
+                            <tr><td t-out="t['vat_label']"/><td class="text-end"><t t-out="t['symbol']"/> <t t-out="t['vat']"/></td></tr>
+                            <tr><td>Other Taxes</td><td class="text-end"><t t-out="t['symbol']"/> <t t-out="t['other_taxes']"/></td></tr>
+                            <tr t-if="t['others']"><td>Others</td><td class="text-end"><t t-out="t['symbol']"/> <t t-out="t['others']"/></td></tr>
+                            <tr class="border-top border-dark"><td><strong>TOTAL Due</strong></td><td class="text-end"><strong><t t-out="t['symbol']"/> <t t-out="t['total']"/></strong></td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <div>When paying the due amount, use our invoice number as reference!</div>
+                    <div>In case you have any question on this invoice, please contact: <strong t-out="ahps_co.ahps_finance_email or ahps_co.email"/></div>
+                    <div class="fw-bold fst-italic mt-2">Thank You For Your Business</div>
+                </div>
+                <t t-call="ahps_reports.ahps_std_partner_logos"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- one line of an aHPS table in the standard design (rows from _ahps_build_rows) -->
+    <template id="ahps_std_line_row">
+        <t t-set="style" t-value="row.get('style')"/>
+        <tr t-if="style in ('section', 'subsection')" class="o_line_section">
+            <td t-att-colspan="ahps_cols"><strong t-out="row['desc']"/></td>
+        </tr>
+        <tr t-elif="style in ('note', 'note_title')" style="page-break-inside: avoid;">
+            <td colspan="3"/>
+            <td t-att-colspan="ahps_cols - 3" class="py-0"
+                t-att-style="'background-color: #eef6f0; border-left: 3px solid %s; padding-top: %s !important; padding-bottom: 2px !important;%s' % (ahps_co.secondary_color or '#5c9e6c', '6px' if style == 'note_title' else '1px', ' font-weight: bold;' if style == 'note_title' else '')"
+                t-out="row['desc']"/>
+        </tr>
+        <tr t-elif="style == 'extra'">
+            <td colspan="3" class="pt-0"/>
+            <td t-att-colspan="ahps_cols - 3" class="pt-0" style="font-size: 0.9em;" t-out="row['desc']"/>
+        </tr>
+        <tr t-else="">
+            <td class="py-1" t-out="row.get('pos')"/>
+            <td class="py-1 text-end" t-out="row.get('qty')"/>
+            <td class="py-1 text-nowrap" t-out="row.get('part') if ahps_part else row.get('code')"/>
+            <td class="py-1" t-out="row.get('desc')"/>
+            <td t-if="ahps_tariff" class="py-1 text-nowrap" t-out="row.get('tariff')"/>
+            <t t-if="not ahps_no_prices">
+                <td class="py-1 text-end text-nowrap" t-out="row.get('price')"/>
+                <td class="py-1 text-end" t-out="row.get('disc') or '-'"/>
+                <td class="py-1 text-end text-nowrap o_price_total" t-out="row.get('total')"/>
+            </t>
+        </tr>
+    </template>
+
+    <!-- shared partner block for purchase documents -->
+    <template id="ahps_std_po_address">
+        <t t-set="ahps_partner" t-value="o.partner_id"/>
+        <div class="mb-0" t-field="o.partner_id.commercial_partner_id"
+             t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+        <div t-if="o.partner_id.commercial_partner_id.ahps_supplier_number" class="mb-0">Supplier ID: <t t-out="o.partner_id.commercial_partner_id.ahps_supplier_number"/></div>
+        <t t-call="ahps_reports.ahps_std_contact_lines"/>
+    </template>
+
+    <!-- ===== PURCHASE ORDER ===== -->
+    <template id="report_purchaseorder_standard">
+        <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang)"/>
+        <t t-set="ahps_co" t-value="o.company_id.sudo()"/>
+        <t t-set="t" t-value="o._ahps_report_totals()"/>
+        <t t-set="inv_att" t-value="ahps_co.ahps_po_invoice_contact_id"/>
+        <t t-set="ship" t-value="o.dest_address_id or (o.picking_type_id.warehouse_id.partner_id if 'picking_type_id' in o._fields else False) or ahps_co.partner_id"/>
+        <t t-set="ship_att" t-value="o.dest_address_id and o._ahps_attention(o.dest_address_id) or o.user_id.partner_id"/>
+        <t t-set="address"><t t-call="ahps_reports.ahps_std_po_address"/></t>
+        <t t-set="information_block">
+            <div class="row">
+                <div class="col-6 pe-1">
+                    <strong>Invoice Address</strong>
+                    <div t-out="ahps_co.name"/>
+                    <div t-out="', '.join(o._ahps_address_lines(ahps_co.partner_id))"/>
+                    <div t-if="inv_att">Attn: <t t-out="inv_att.name"/><t t-if="inv_att.phone">, <t t-out="inv_att.phone"/></t></div>
+                    <div t-if="ahps_co.ahps_finance_email or inv_att.email" t-out="ahps_co.ahps_finance_email or inv_att.email"/>
+                </div>
+                <div class="col-6 ps-1">
+                    <strong>Shipping Address</strong>
+                    <div t-out="ship.commercial_partner_id.name"/>
+                    <div t-out="', '.join(o._ahps_address_lines(ship))"/>
+                    <div t-if="ship_att">Attn: <t t-out="ship_att.name"/><t t-if="ship_att.phone">, <t t-out="ship_att.phone"/></t></div>
+                    <div t-if="ship_att.email" t-out="ship_att.email"/>
+                </div>
+            </div>
+        </t>
+        <t t-set="layout_document_title"><span>Purchase Order </span><span t-out="o.name"/></t>
+        <t t-call="web.external_layout">
+            <div class="page">
+                <t t-set="ahps_info" t-value="[kv for kv in [('Date', o._ahps_fmt_date(o.date_approve or o.date_order, '%d/%m/%Y')), ('Quote #', o.partner_ref), ('Supplier ID', o.partner_id.commercial_partner_id.ahps_supplier_number or o.partner_id.commercial_partner_id.ref), ('PO No.', o.name), ('Delivery Terms', o._ahps_delivery_terms())] if kv[1]]"/>
+                <div t-foreach="[ahps_info[n:n + 5] for n in range(0, len(ahps_info), 5)]" t-as="chunk" class="row mb-2" id="informations">
+                    <div t-foreach="chunk" t-as="kv" class="col"><strong t-out="kv[0]"/><div t-out="kv[1]"/></div>
+                    <div t-foreach="range(5 - len(chunk))" t-as="pad" class="col" style="border-right: 0 none !important;"/>
+                </div>
+                <table class="table o_main_table table-borderless" style="font-size: 0.9em;">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 6%;">POS</th>
+                            <th class="text-end" style="width: 6%;">QTY</th>
+                            <th class="text-start" style="width: 12%;">ART. NO.</th>
+                            <th class="text-start">DESCRIPTION</th>
+                            <th class="text-end text-nowrap" style="width: 13%;">UNIT PRICE (<t t-out="o.currency_id.name"/>)</th>
+                            <th class="text-end text-nowrap" style="width: 8%;">DISC (%)</th>
+                            <th class="text-end text-nowrap" style="width: 13%;">TOTAL (<t t-out="o.currency_id.name"/>)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="[r for r in o._ahps_report_rows(min_rows=0) if r]" t-as="row">
+                            <t t-set="ahps_cols" t-value="7"/>
+                            <t t-set="ahps_part" t-value="True"/>
+                            <t t-call="ahps_reports.ahps_std_line_row"/>
+                        </t>
+                    </tbody>
+                </table>
+                <div class="row" style="page-break-inside: avoid;">
+                    <div class="col-3">
+                        <strong>Payment Terms</strong>
+                        <table class="table table-sm table-borderless">
+                            <tr t-foreach="o._ahps_payment_term_rows()" t-as="pt"><td class="p-0 pe-2" t-out="pt[0]"/><td class="p-0" t-out="pt[1]"/></tr>
+                        </table>
+                    </div>
+                    <div class="col-5">
+                        <div t-if="ahps_co.ahps_po_special_note" class="border px-2 py-1" style="font-size: 0.9em;">
+                            <strong>SPECIAL NOTE!</strong>
+                            <div class="text-danger" t-out="ahps_co.ahps_po_special_note"/>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <table class="table table-sm table-borderless">
+                            <tr class="border-top"><td><strong>Total (VAT Excl.)</strong></td><td class="text-end"><strong><t t-out="t['symbol']"/> <t t-out="t['untaxed']"/></strong></td></tr>
+                            <tr><td t-out="t['tax_label']"/><td class="text-end" t-out="t['tax']"/></tr>
+                            <tr class="border-top border-dark"><td><strong>Total (VAT Incl.)</strong></td><td class="text-end"><strong><t t-out="t['symbol']"/> <t t-out="t['total']"/></strong></td></tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="mt-2" style="page-break-inside: avoid;">
+                    <div>In case of any questions about this purchase order, please contact <strong t-out="ahps_co.ahps_operations_contact or ''"/></div>
+                    <div class="fw-bold fst-italic">Thank You For Your Business</div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== REQUEST FOR QUOTATION ===== -->
+    <template id="report_purchasequotation_standard">
+        <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang)"/>
+        <t t-set="ahps_co" t-value="o.company_id.sudo()"/>
+        <t t-set="address"><t t-call="ahps_reports.ahps_std_po_address"/></t>
+        <t t-set="layout_document_title"><span>Request for Quotation </span><span t-out="o.name"/></t>
+        <t t-call="web.external_layout">
+            <div class="page">
+                <t t-set="ahps_info" t-value="[kv for kv in [('Date', o._ahps_fmt_date(o.create_date)), ('RFQ No.', o.name), ('Quote Deadline', o._ahps_fmt_date(o.date_order)), ('Project No.', o.partner_ref)] if kv[1]]"/>
+                <div t-foreach="[ahps_info[n:n + 5] for n in range(0, len(ahps_info), 5)]" t-as="chunk" class="row mb-2" id="informations">
+                    <div t-foreach="chunk" t-as="kv" class="col"><strong t-out="kv[0]"/><div t-out="kv[1]"/></div>
+                    <div t-foreach="range(5 - len(chunk))" t-as="pad" class="col" style="border-right: 0 none !important;"/>
+                </div>
+                <table class="table o_main_table table-borderless" style="font-size: 0.9em;">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 6%;">POS</th>
+                            <th class="text-end" style="width: 6%;">QTY</th>
+                            <th class="text-start" style="width: 16%;">PART NO.</th>
+                            <th class="text-start">DESCRIPTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="[r for r in o._ahps_report_rows(min_rows=0, spacer=False) if r]" t-as="row">
+                            <t t-set="ahps_cols" t-value="4"/>
+                            <t t-set="ahps_part" t-value="True"/>
+                            <t t-set="ahps_no_prices" t-value="True"/>
+                            <t t-call="ahps_reports.ahps_std_line_row"/>
+                        </t>
+                    </tbody>
+                </table>
+                <div class="row mt-3" style="page-break-inside: avoid;">
+                    <div class="col-7">
+                        <strong>QUOTATION INFORMATION</strong>
+                        <table class="table-borderless" style="border: 0 none;">
+                            <tr><td class="p-0 pe-4" style="border: 0 none;">Delivery Terms</td><td class="p-0" style="border: 0 none;" t-out="o._ahps_delivery_terms() or 'N/A'"/></tr>
+                            <tr t-if="o.ahps_end_user_id"><td class="p-0 pe-4" style="border: 0 none;">End User</td>
+                                <td class="p-0" style="border: 0 none;"><t t-out="o.ahps_end_user_id.name"/><t t-if="o.ahps_end_user_id.city">, <t t-out="o.ahps_end_user_id.city"/></t></td></tr>
+                        </table>
+                        <div class="mt-3" t-if="ahps_co.ahps_doc_signatory"><span class="border-top pt-1" t-out="ahps_co.ahps_doc_signatory"/></div>
+                    </div>
+                    <div class="col-5"><t t-call="ahps_reports.ahps_std_bank_block"/></div>
+                </div>
+                <div class="mt-3">In case you have any questions about this quotation request, please contact
+                    <strong>aHPS Ltd.</strong> / Tel. <strong t-out="ahps_co.ahps_sales_phone or ahps_co.phone"/> / <strong t-out="ahps_co.ahps_sales_email or ahps_co.email"/></div>
+                <div class="fw-bold fst-italic mt-2">Thank You For Your Business</div>
+            </div>
+        </t>
+    </template>
+</odoo>

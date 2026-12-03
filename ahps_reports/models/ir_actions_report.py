@@ -11,6 +11,7 @@ AHPS_REPORTS = {
     "account.report_invoice_with_payments",
     "purchase.report_purchaseorder",
     "purchase.report_purchasequotation",
+    "ahps_reports.report_packing_list",
 }
 
 

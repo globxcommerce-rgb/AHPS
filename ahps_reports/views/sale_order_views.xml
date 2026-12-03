@@ -30,15 +30,21 @@
                 <field name="ahps_print_signature" invisible="1"/>
                 <button name="action_ahps_request_approval" type="object" string="Request Approval"
                         invisible="ahps_approval_state != 'to_approve'"/>
+                <field name="ahps_print_stamp" invisible="1"/>
                 <button name="action_ahps_approve" type="object" string="Approve" class="btn-primary"
-                        invisible="ahps_approval_state != 'to_approve'" groups="ahps_reports.group_ahps_quote_approver"/>
-                <button name="action_ahps_approve_sign" type="object" string="Approve &amp; Sign"
-                        invisible="state not in ('draft', 'sent') or ahps_print_signature"
+                        invisible="ahps_approval_state != 'to_approve'" groups="ahps_reports.group_ahps_quote_approver"
+                        help="Approve and print your signature on the quotation."/>
+                <button name="action_ahps_approve_stamp" type="object" string="Approve &amp; Stamp"
+                        invisible="state not in ('draft', 'sent') or ahps_print_stamp"
                         groups="ahps_reports.group_ahps_quote_approver"
-                        help="Approve and print your signature and the company stamp on this quotation."/>
-                <button name="action_ahps_remove_signature" type="object" string="Remove Signature"
-                        invisible="not ahps_print_signature or state not in ('draft', 'sent')"
+                        help="Approve and print your signature and the company stamp (customers who require a stamp)."/>
+                <button name="action_ahps_remove_stamp" type="object" string="Remove Stamp"
+                        invisible="not ahps_print_stamp or state not in ('draft', 'sent')"
                         groups="ahps_reports.group_ahps_quote_approver"/>
+                <button name="action_ahps_preview_quotation" type="object" string="Preview" icon="fa-eye"
+                        help="Open the quotation PDF in a new tab without downloading it."/>
+                <button name="action_ahps_preview_pfi" type="object" string="Preview PFI" icon="fa-eye"
+                        help="Open the pro forma invoice PDF in a new tab without downloading it."/>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="before">
                 <div class="alert alert-warning mb-2" role="alert" invisible="ahps_approval_state != 'to_approve'">
@@ -47,7 +53,8 @@
                 </div>
                 <div class="alert alert-success mb-2" role="status" invisible="ahps_approval_state != 'approved'">
                     Approved by <field name="ahps_approved_by_id" class="fw-bold" readonly="1"/>
-                    <span invisible="not ahps_print_signature"> (signed &amp; stamped)</span>
+                    <span invisible="not ahps_print_signature or ahps_print_stamp"> (signed)</span>
+                    <span invisible="not ahps_print_stamp"> (signed &amp; stamped)</span>
                 </div>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
@@ -69,6 +76,7 @@
                     <field name="ahps_approved_by_id"/>
                     <field name="ahps_approved_date"/>
                     <field name="ahps_print_signature"/>
+                    <field name="ahps_print_stamp"/>
                 </group>
                 <group name="ahps_pfi" string="Pro Forma Invoice" invisible="not ahps_pfi_number">
                     <field name="ahps_pfi_number"/>

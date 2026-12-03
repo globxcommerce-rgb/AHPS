@@ -71,6 +71,17 @@ class AhpsReportMixin(models.AbstractModel):
         return commercial.ahps_main_contact_id if "ahps_main_contact_id" in commercial._fields else partner.browse()
 
     # ------------------------------------------------------------------
+    # PDF preview in a browser tab (no download)
+    # ------------------------------------------------------------------
+    def _ahps_preview_pdf(self, report_name):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_url",
+            "url": "/report/pdf/%s/%s" % (report_name, self.id),
+            "target": "new",
+        }
+
+    # ------------------------------------------------------------------
     # Lines grid
     # ------------------------------------------------------------------
     @api.model
@@ -88,6 +99,12 @@ class AhpsReportMixin(models.AbstractModel):
         return lines or [""]
 
     @api.model
+    def _ahps_finance_contact(self, partner):
+        """KYC finance contact of the customer (invoices also show its email), if it has one."""
+        commercial = partner.commercial_partner_id
+        fin = commercial.ahps_finance_contact_id if "ahps_finance_contact_id" in commercial._fields else False
+        return fin if fin and fin.email else False
+
     def _ahps_origin_text(self, product):
         """'Origin: Germany | HS Code: 9027.10' for quotations (FRD 2.1: country of origin and HS code per article)."""
         tmpl = product.product_tmpl_id
@@ -99,7 +116,8 @@ class AhpsReportMixin(models.AbstractModel):
         return " | ".join(parts)
 
     @api.model
-    def _ahps_build_rows(self, lines, currency, qty_field, min_rows=0, part_number=None, spacer=True, origin=False):
+    def _ahps_build_rows(self, lines, currency, qty_field, min_rows=0, part_number=None, spacer=True, origin=False,
+                         weight_field=None):
         """Turn order/invoice lines into the rows of the aHPS line grid.
 
         Each product line becomes one row with position, quantity, code and amounts,
@@ -144,6 +162,7 @@ class AhpsReportMixin(models.AbstractModel):
                 "disc": self._ahps_fmt_percent(line.discount) if "discount" in line._fields else "",
                 "total": self._ahps_fmt_amount(line.price_subtotal, currency, dash_if_zero=False),
                 "currency": currency.symbol,
+                "weight": (line[weight_field] or "") if weight_field else "",
                 "style": "product",
             })
             for extra in desc[1:]:

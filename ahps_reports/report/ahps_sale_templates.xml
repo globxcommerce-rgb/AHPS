@@ -91,7 +91,7 @@
             </t>
 
             <t t-set="ahps_rows" t-value="doc._ahps_report_rows(min_rows=(doc._AHPS_PFI_ROWS if is_proforma else doc._AHPS_QUOTE_ROWS) - (3 if doc._ahps_signature_data() else 0))"/>
-            <t t-set="ahps_code_label" t-value="'ID NO.' if is_proforma else ('S/N' if t['has_service'] else '')"/>
+            <t t-set="ahps_code_label" t-value="'ID NO.' if is_proforma else ('S/N' if t['has_service'] else 'ART NO.')"/>
             <t t-set="ahps_tariff" t-value="False"/>
             <t t-call="ahps_reports.ahps_line_grid"/>
 
@@ -186,9 +186,13 @@
         <!-- customer block: contact person and email -->
         <xpath expr="//t[@t-set='address']" position="inside">
             <t t-if="not doc.company_id.ahps_use_document_design">
+                <t t-set="ahps_cp" t-value="doc.partner_id.commercial_partner_id"/>
+                <div t-if="ahps_cp.ahps_customer_number" class="mb-0">Customer ID: <t t-out="ahps_cp.ahps_customer_number"/></div>
                 <t t-set="ahps_attn" t-value="doc._ahps_attention(doc.partner_id)"/>
-                <t t-set="ahps_email" t-value="ahps_attn.email or doc.partner_id.commercial_partner_id.email"/>
+                <t t-set="ahps_phone" t-value="ahps_attn.phone or ahps_cp.phone"/>
+                <t t-set="ahps_email" t-value="ahps_attn.email or ahps_cp.email"/>
                 <div t-if="ahps_attn" class="mb-0">Attn: <t t-out="ahps_attn.name"/></div>
+                <div t-if="ahps_phone" class="mb-0">Phone: <t t-out="ahps_phone"/></div>
                 <div t-if="ahps_email" class="mb-0">Email: <t t-out="ahps_email"/></div>
             </t>
         </xpath>
@@ -205,7 +209,7 @@
                         <tr>
                             <th class="text-start" style="width: 6%;">POS</th>
                             <th class="text-end" style="width: 6%;">QTY</th>
-                            <th class="text-start" style="width: 12%;">ART. NO.</th>
+                            <th class="text-start text-nowrap" style="width: 12%;" t-out="'ID NO.' if (env.context.get('proforma') or is_pro_forma) else ('S/N' if doc._ahps_is_service_quote() else 'ART. NO.')"/>
                             <th class="text-start">DESCRIPTION</th>
                             <th class="text-end text-nowrap" style="width: 13%;">UNIT PRICE (<t t-out="doc.currency_id.name"/>)</th>
                             <th class="text-end text-nowrap" style="width: 9%;">DISC (%)</th>
@@ -299,6 +303,7 @@
                         <div class="border-top pt-1 fw-bold" t-out="ahps_sig['name']"/>
                     </div>
                 </div>
+                <t t-call="ahps_reports.ahps_std_partner_logos"/>
             </t>
         </xpath>
     </template>

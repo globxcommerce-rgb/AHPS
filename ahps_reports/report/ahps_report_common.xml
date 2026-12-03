@@ -159,4 +159,45 @@
         </div>
         <div class="ahps-thanks" style="margin: 12px 0 0 110px;">Thank You For Your Business</div>
     </template>
+    <!-- ===== Odoo standard design: blocks shared by all aHPS documents ===== -->
+    <!-- bank payment details (like Judith's layout); ahps_co = company, ahps_banks optional -->
+    <template id="ahps_std_bank_block">
+        <t t-set="ahps_banks" t-value="ahps_banks or ahps_co._ahps_bank_accounts()"/>
+        <t t-if="ahps_banks">
+            <div class="fw-bold">BANK PAYMENT DETAILS:</div>
+            <div>Account Name: <t t-out="ahps_banks[0].partner_id.name"/></div>
+            <div>Bank Name: <t t-out="ahps_banks[0].bank_name"/></div>
+            <table class="table-borderless" style="border: 0 none;">
+                <tr t-foreach="ahps_banks" t-as="bank">
+                    <td class="p-0 pe-2" style="border: 0 none; white-space: nowrap;"><t t-if="bank_first">Account No.</t></td>
+                    <td class="p-0" style="border: 0 none;"><t t-out="bank.account_number"/><t t-set="bcur" t-value="bank._ahps_currency()"/><t t-if="bcur"> (<t t-out="bcur.name"/>)</t></td>
+                </tr>
+                <tr t-if="ahps_banks[0].bank_bic">
+                    <td class="p-0 pe-2" style="border: 0 none;">Swift Code</td>
+                    <td class="p-0" style="border: 0 none;" t-out="ahps_banks[0].bank_bic"/>
+                </tr>
+            </table>
+        </t>
+    </template>
+
+    <!-- partner logos at the end of the document, when "Print Partner Logos" is ticked -->
+    <template id="ahps_std_partner_logos">
+        <t t-set="std_logos" t-value="ahps_co._ahps_document_logos('footer') if ahps_co.ahps_show_footer_logos else False"/>
+        <div t-if="std_logos" class="text-center mt-2 pt-1" style="border-top: 1px solid #999; page-break-inside: avoid;">
+            <t t-foreach="std_logos" t-as="flogo">
+                <img t-att-src="image_data_uri(flogo.image)" t-att-alt="flogo.name"
+                     style="max-height: 32px; max-width: 120px; margin: 0 12px; vertical-align: middle;"/>
+            </t>
+        </div>
+    </template>
+
+    <!-- Attn / phone / email under the partner address -->
+    <template id="ahps_std_contact_lines">
+        <t t-set="std_attn" t-value="o._ahps_attention(ahps_partner)"/>
+        <t t-set="std_phone" t-value="std_attn.phone or ahps_partner.commercial_partner_id.phone"/>
+        <t t-set="std_email" t-value="std_attn.email or ahps_partner.commercial_partner_id.email"/>
+        <div t-if="std_attn" class="mb-0">Attn: <t t-out="std_attn.name"/></div>
+        <div t-if="std_phone" class="mb-0">Phone: <t t-out="std_phone"/></div>
+        <div t-if="std_email" class="mb-0">Email: <t t-out="std_email"/></div>
+    </template>
 </odoo>

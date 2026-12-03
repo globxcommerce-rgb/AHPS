@@ -60,8 +60,12 @@ class SaleOrder(models.Model):
     ahps_approved_fingerprint = fields.Char(readonly=True, copy=False,
                                             help="Technical: lines as approved (see _ahps_approval_fingerprint).")
     ahps_print_signature = fields.Boolean(
-        string="Signed & Stamped", readonly=True, copy=False,
-        help="The approver's signature and the company stamp are printed on the quotation / PFI.",
+        string="Signed", readonly=True, copy=False,
+        help="The approver's signature is printed on the quotation / PFI (set by Approve).",
+    )
+    ahps_print_stamp = fields.Boolean(
+        string="Stamped", readonly=True, copy=False,
+        help="The company stamp is printed next to the approver's signature (set by Approve & Stamp).",
     )
 
     # ---- currency switch -----------------------------------------------------
@@ -215,7 +219,8 @@ class SaleOrder(models.Model):
             order.ahps_fx_applied_rate = new_rate
 
     # ---- approval --------------------------------------------------------
-    @api.depends("amount_total", "currency_id", "order_line.discount", "ahps_approved_by_id", "state", "company_id")
+    @api.depends("amount_total", "currency_id", "order_line.discount", "ahps_fx_risk_factor",
+                 "ahps_approved_by_id", "state", "company_id")
     def _compute_ahps_approval(self):
         for order in self:
             reasons = order._ahps_approval_reasons()
@@ -242,6 +247,9 @@ class SaleOrder(models.Model):
         if company.ahps_approval_on_discount and any(
                 l.discount > 0 for l in self.order_line if not l.display_type):
             reasons.append(self.env._("discount"))
+        if company.ahps_approval_on_fx_factor and (self.ahps_fx_risk_factor or 0.0) > 0 \
+                and self.currency_id and self.currency_id != self._ahps_base_currency():
+            reasons.append(self.env._("FX risk factor"))
         return reasons
 
     def _ahps_check_approved(self):
@@ -270,10 +278,11 @@ class SaleOrder(models.Model):
             order.message_post(body=self.env._("Approval requested from %s.", ", ".join(approvers.mapped("name"))))
         return True
 
-    def _ahps_approve(self, sign=False):
+    def _ahps_approve(self, stamp=False):
+        """Approve = approve + the approver's signature; Approve & Stamp = signature + company stamp."""
         if not self.env.user.has_group("ahps_reports.group_ahps_quote_approver"):
             raise UserError(self.env._("Only a Quotation Approver (Managing Director) can approve quotations."))
-        if sign and not self.env.user.ahps_signature:
+        if not self.env.user.ahps_signature:
             raise UserError(self.env._("Upload your signature first: click your avatar > My Preferences > "
                                        "Document Signature."))
         for order in self:
@@ -284,23 +293,24 @@ class SaleOrder(models.Model):
                 "ahps_approved_date": fields.Datetime.now(),
                 "ahps_approved_amount": order.amount_total,
                 "ahps_approved_fingerprint": order._ahps_approval_fingerprint(),
-                "ahps_print_signature": sign or order.ahps_print_signature,
+                "ahps_print_signature": True,
+                "ahps_print_stamp": stamp,
             })
             order.activity_feedback(["mail.mail_activity_data_todo"], feedback=self.env._("Approved"))
-            order.message_post(body=self.env._("Quotation approved%s by %s.",
-                                               self.env._(" and signed") if sign else "", self.env.user.name))
+            order.message_post(body=self.env._("Quotation approved and signed%s by %s.",
+                                               self.env._(" and stamped") if stamp else "", self.env.user.name))
         return True
 
     def action_ahps_approve(self):
-        return self._ahps_approve(sign=False)
+        return self._ahps_approve(stamp=False)
 
-    def action_ahps_approve_sign(self):
-        return self._ahps_approve(sign=True)
+    def action_ahps_approve_stamp(self):
+        return self._ahps_approve(stamp=True)
 
-    def action_ahps_remove_signature(self):
+    def action_ahps_remove_stamp(self):
         if not self.env.user.has_group("ahps_reports.group_ahps_quote_approver"):
-            raise UserError(self.env._("Only a Quotation Approver can remove the signature."))
-        self.write({"ahps_print_signature": False})
+            raise UserError(self.env._("Only a Quotation Approver can remove the stamp."))
+        self.write({"ahps_print_stamp": False})
         return True
 
     def _ahps_approval_fingerprint(self):
@@ -331,7 +341,7 @@ class SaleOrder(models.Model):
             if total_changed or lines_changed:
                 order.write({"ahps_approved_by_id": False, "ahps_approved_date": False,
                              "ahps_approved_amount": 0.0, "ahps_approved_fingerprint": False,
-                             "ahps_print_signature": False})
+                             "ahps_print_signature": False, "ahps_print_stamp": False})
                 reason = (self.env._("the quotation total changed") if total_changed
                           else self.env._("prices, quantities or discounts changed"))
                 order.message_post(body=self.env._("Approval removed: %s after approval.", reason))
@@ -502,6 +512,8 @@ class SaleOrder(models.Model):
         vals.update({
             "ahps_port_loading": self.ahps_port_loading,
             "ahps_final_destination": self.ahps_port_destination or self.partner_shipping_id.country_id.name,
+            "ahps_packing_details": self.ahps_packing_details,
+            "ahps_gross_weight": self.ahps_gross_weight,
         })
         return vals
 
@@ -538,12 +550,24 @@ class SaleOrder(models.Model):
         }
 
     def _ahps_signature_data(self):
-        """Signature + stamp to print when the quotation was approved and signed."""
+        """Signature (and stamp) printed on the quotation / PFI.
+
+        Approved: the approver's signature, plus the company stamp after Approve & Stamp.
+        No approval needed: the salesperson's own signature (e.g. Joyce), without stamp.
+        Waiting for approval: nothing.
+        """
         self.ensure_one()
-        user = self.ahps_approved_by_id.sudo()
-        if not (self.ahps_print_signature and user.ahps_signature):
-            return {}
-        return {"signature": user.ahps_signature, "stamp": self.company_id.sudo().ahps_company_stamp, "name": user.name}
+        if self.ahps_approved_by_id:
+            user = self.ahps_approved_by_id.sudo()
+            if not (self.ahps_print_signature and user.ahps_signature):
+                return {}
+            stamp = self.company_id.sudo().ahps_company_stamp if self.ahps_print_stamp else False
+            return {"signature": user.ahps_signature, "stamp": stamp, "name": user.name}
+        if self.ahps_approval_state == "none":
+            user = self.user_id.sudo()
+            if user.ahps_signature:
+                return {"signature": user.ahps_signature, "stamp": False, "name": user.name}
+        return {}
 
     def _ahps_delivery_terms(self):
         self.ensure_one()
@@ -551,6 +575,13 @@ class SaleOrder(models.Model):
             return "N/A"
         return " ".join(p for p in (self.incoterm.code, self.incoterm_location) if p)
 
+
+
+    def action_ahps_preview_quotation(self):
+        return self._ahps_preview_pdf("sale.report_saleorder")
+
+    def action_ahps_preview_pfi(self):
+        return self._ahps_preview_pdf("sale.report_saleorder_pro_forma")
 
 
 class SaleOrderLine(models.Model):

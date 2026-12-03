@@ -29,6 +29,11 @@ class ResCompany(models.Model):
         help="Quotations with a discount on any line need the Managing Director's approval "
              "before they can be sent or confirmed.",
     )
+    ahps_approval_on_fx_factor = fields.Boolean(
+        string="Approval for FX Risk Factor", default=True,
+        help="Quotations in another currency with an FX risk factor above 0% need the Managing Director's "
+             "approval before they can be sent or confirmed.",
+    )
     ahps_fx_risk_factor = fields.Float(
         string="FX Risk Factor (%)", digits=(5, 2),
         help="Default margin added to the day's exchange rate on quotations in another currency "
