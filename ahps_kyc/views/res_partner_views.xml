@@ -197,7 +197,7 @@
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="before">
-                <div class="alert alert-warning mb-0" role="alert"
+                <div name="ahps_kyc_warning" class="alert alert-warning mb-0" role="alert"
                      invisible="not partner_id or ahps_kyc_state == 'approved' or state not in ('draft', 'sent')">
                     The KYC of this customer is not approved (<field name="ahps_kyc_state" readonly="1" class="d-inline"/>).
                     The quotation can be prepared, but it cannot be sent or confirmed until the KYC is approved.

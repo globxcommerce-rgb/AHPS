@@ -21,10 +21,13 @@
                         invisible="not ahps_block_overridable" groups="ahps_reports.group_ahps_quote_approver"/>
             </xpath>
 
-            <!-- banners -->
+            <!-- banners: the KYC warning is listed with the other blocks below -->
+            <xpath expr="//div[@name='ahps_kyc_warning']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="before">
                 <div class="alert alert-danger mb-2" role="alert" invisible="not ahps_block_message">
-                    <strong>Cannot be confirmed yet:</strong>
+                    <strong>Cannot go ahead yet:</strong>
                     <field name="ahps_block_message" readonly="1"/>
                 </div>
                 <div class="alert alert-info mb-2" role="status" invisible="not ahps_superseded_by_id">

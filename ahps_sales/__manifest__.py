@@ -1,6 +1,6 @@
 {
     "name": "aHPS Sales Controls",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "summary": "aHPS quotation controls: top-up margin, versions, hard blocks",
     "description": """
 Sales controls from the aHPS Functional Requirement Document (FRD):
@@ -9,6 +9,8 @@ Sales controls from the aHPS Functional Requirement Document (FRD):
 * Quotation versions Q2026.325.V1, .V2 ... with the earlier versions kept (FRD 2.1)
 * Hard blocks on confirmation (CD-06): expired pricing, advance customers without the
   required deposit, credit limit exceeded, long-overdue customers; MD exception approval
+* Quotations for customers without an approved KYC can be drafted, but sent or confirmed
+  only with an approved exception
 * Quotation expiry reminders to the salesperson
 * Customer payment type (Advance / Credit), deposit %, payment term detail (LC / CAD)
 * Customer PO number, date, amount and document on the sales order, and a warning on

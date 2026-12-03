@@ -133,7 +133,7 @@ class SaleOrder(models.Model):
             order.ahps_supplier_id = supplier
 
     @api.depends("state", "validity_date", "partner_id", "amount_total", "ahps_deposit_received",
-                 "ahps_exception_approved_by_id")
+                 "ahps_exception_approved_by_id", "partner_id.commercial_partner_id.ahps_kyc_state")
     def _compute_ahps_block_message(self):
         for order in self:
             blocks = order._ahps_confirmation_blocks() if order.state in ("draft", "sent") else []
@@ -202,6 +202,11 @@ class SaleOrder(models.Model):
                 invoices=", ".join(overdue[:5].mapped("name"))), False))
         exception = self._ahps_exception_valid()
         partner = self.partner_id.commercial_partner_id
+        if self._ahps_kyc_blocks() and not exception:
+            state = dict(self._fields["ahps_kyc_state"]._description_selection(self.env)).get(partner.ahps_kyc_state)
+            blocks.append((self.env._(
+                "Customer KYC not approved (%(state)s): the quotation cannot be sent or confirmed. "
+                "Complete and approve the KYC, or request an exception.", state=state), True))
         if partner.ahps_payment_type == "advance" and not exception and float_compare(
                 self.ahps_deposit_received, self.ahps_deposit_required,
                 precision_rounding=self.currency_id.rounding) < 0:
@@ -220,6 +225,22 @@ class SaleOrder(models.Model):
                     warning=warning.replace("\n", " ")), True))
         return blocks
 
+    def _ahps_kyc_blocks(self):
+        """The customer's KYC is required and not approved."""
+        self.ensure_one()
+        partner = self.partner_id.commercial_partner_id
+        return bool(partner) and self.company_id.ahps_kyc_required and partner.ahps_kyc_state != "approved"
+
+    def _ahps_check_kyc(self, action_label):
+        # an approved exception (Request / Approve Exception) lets the quotation go out without an approved KYC
+        try:
+            return super(SaleOrder, self.filtered(lambda o: not o._ahps_exception_valid()))._ahps_check_kyc(
+                action_label)
+        except UserError as error:
+            raise UserError("%s\n%s" % (error.args[0], self.env._(
+                "If it cannot wait, use Request Exception on the quotation: a Quotation Approver can approve it."
+            ))) from None
+
     def _ahps_check_confirmation_blocks(self):
         for order in self:
             blocks = order._ahps_confirmation_blocks()
@@ -229,8 +250,6 @@ class SaleOrder(models.Model):
 
     def action_confirm(self):
         orders = self.filtered(lambda o: o.state in ("draft", "sent"))
-        for order in orders:
-            order.partner_id._ahps_check_kyc_approved(self.env._("confirm an order"))
         orders._ahps_check_approved()
         orders._ahps_check_confirmation_blocks()
         return super().action_confirm()
@@ -244,10 +263,10 @@ class SaleOrder(models.Model):
             for user in approvers:
                 order.activity_schedule(
                     "mail.mail_activity_data_todo", user_id=user.id,
-                    summary=self.env._("Approve confirmation exception for %s", order.name),
+                    summary=self.env._("Approve exception for %s", order.name),
                     note=order.ahps_block_message or "",
                 )
-            order.message_post(body=self.env._("Confirmation exception requested from %s.",
+            order.message_post(body=self.env._("Exception requested from %s.",
                                                ", ".join(approvers.mapped("name"))))
         return True
 
@@ -264,7 +283,7 @@ class SaleOrder(models.Model):
                 "ahps_exception_amount": order.amount_total,
             })
             order.activity_feedback(["mail.mail_activity_data_todo"], feedback=self.env._("Exception approved"))
-            order.message_post(body=self.env._("Confirmation exception (deposit / credit limit) approved by %(user)s "
+            order.message_post(body=self.env._("Exception (KYC / deposit / credit limit) approved by %(user)s "
                                                "up to %(amount)s %(cur)s.\n%(blocks)s",
                                                user=self.env.user.name, amount="{:,.2f}".format(order.amount_total),
                                                cur=order.currency_id.name, blocks=message or ""))
