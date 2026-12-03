@@ -1,6 +1,6 @@
 {
     "name": "aHPS Sales Controls",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "summary": "aHPS quotation controls: top-up margin, versions, hard blocks",
     "description": """
 Sales controls from the aHPS Functional Requirement Document (FRD):
@@ -15,6 +15,7 @@ Sales controls from the aHPS Functional Requirement Document (FRD):
   customer invoices that do not match the sales order / customer PO
 * Revenue category and supplier per quotation, in the sales analysis
 * Price list: comment per article and price changes through management approval
+* Partial Invoice flag on the quotation: its products are invoiced on the delivered quantities
 """,
     "author": "Globx",
     "website": "https://www.globx.group",

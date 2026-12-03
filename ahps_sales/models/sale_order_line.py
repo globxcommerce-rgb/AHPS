@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.tools import float_compare
 
 
 class SaleOrderLine(models.Model):
@@ -83,3 +84,79 @@ class SaleOrderLine(models.Model):
             for line in self._ahps_topup_pending():
                 super(SaleOrderLine, line).write(line._ahps_topup_values())
         return res
+
+    # ---- partial invoicing (invoice on delivered quantities) ----------------
+    def _ahps_invoice_on_delivery(self):
+        """Product line of a 'Partial Invoice' order: invoiced on the delivered quantity
+        even though its product is set to invoice on the ordered quantity."""
+        self.ensure_one()
+        return (
+            bool(self.order_id.ahps_partial_invoice)
+            and not self.display_type
+            and not self.is_downpayment
+            and self.product_id.type == "consu"
+            and self.product_id.invoice_policy != "delivery"
+            and not self._ahps_is_charge_line()
+        )
+
+    @api.depends("order_id.ahps_partial_invoice")
+    def _compute_invoice_policy(self):
+        super()._compute_invoice_policy()
+        for line in self:
+            if line._ahps_invoice_on_delivery():
+                line.invoice_policy = "delivery"
+
+    @api.depends("order_id.ahps_partial_invoice")
+    def _compute_qty_to_invoice(self):
+        # the standard compute reads line.invoice_policy, set above
+        super()._compute_qty_to_invoice()
+
+    @api.depends("order_id.ahps_partial_invoice")
+    def _compute_invoice_status(self):
+        super()._compute_invoice_status()
+        precision = self.env["decimal.precision"].precision_get("Product Unit")
+        for line in self:
+            if line.state != "sale" or not line._ahps_invoice_on_delivery():
+                continue
+            # The standard status reads the product's policy (ordered quantities) directly.
+            if line.invoice_status == "upselling":
+                # nothing left to invoice and more delivered than ordered: all of it is invoiced
+                line.invoice_status = "invoiced"
+            elif (
+                line.invoice_status == "no"
+                and line.move_ids
+                and all(m.state in ("done", "cancel") for m in line.move_ids)
+                and any(m.state == "done" for m in line.move_ids)
+                and float_compare(line.qty_delivered, 0.0, precision_digits=precision) != 0
+            ):
+                # delivery finished below the ordered quantity (rest cancelled) and all delivered is invoiced
+                line.invoice_status = "invoiced"
+
+    @api.depends("order_id.ahps_partial_invoice")
+    def _compute_untaxed_amount_to_invoice(self):
+        super()._compute_untaxed_amount_to_invoice()
+        # The standard amount reads the product's policy directly: redo it on the delivered quantity.
+        for line in self:
+            if line.state != "sale" or not line._ahps_invoice_on_delivery():
+                continue
+            qty = line.qty_delivered
+            price_reduce = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
+            subtotal = price_reduce * qty
+            if line.tax_ids.filtered("price_include"):
+                subtotal = line.tax_ids.compute_all(
+                    price_reduce, currency=line.currency_id, quantity=qty, product=line.product_id,
+                    partner=line.order_id.partner_shipping_id,
+                )["total_excluded"]
+            inv_lines = line._get_invoice_lines()
+            if any(inv_lines.mapped(lambda aml: aml.discount != line.discount)):
+                # re-invoiced with another discount: take the invoiced amounts line by line
+                invoiced = 0.0
+                for aml in inv_lines:
+                    price = aml.currency_id._convert(
+                        aml.price_unit, line.currency_id, line.company_id, aml.date, round=False) * aml.quantity
+                    if aml.tax_ids.filtered("price_include"):
+                        price = aml.tax_ids.compute_all(price)["total_excluded"]
+                    invoiced += price
+                line.untaxed_amount_to_invoice = max(subtotal - invoiced, 0)
+            else:
+                line.untaxed_amount_to_invoice = subtotal - line.untaxed_amount_invoiced

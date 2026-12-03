@@ -42,6 +42,7 @@
             <xpath expr="//field[@name='payment_term_id']" position="after">
                 <field name="ahps_payment_term_detail" placeholder="e.g. LC confirmed, at sight / CAD against B/L"/>
                 <field name="ahps_topup_percent" readonly="state not in ('draft', 'sent')"/>
+                <field name="ahps_partial_invoice" readonly="invoice_count &gt; 0"/>
             </xpath>
 
             <!-- order lines -->

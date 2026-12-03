@@ -21,6 +21,14 @@ class SaleOrder(models.Model):
              "by one. Needs the Managing Director's approval.",
     )
 
+    # ---- partial invoicing --------------------------------------------------
+    ahps_partial_invoice = fields.Boolean(
+        string="Partial Invoice", tracking=True,
+        help="Invoice the products on the quantities delivered instead of the quantities ordered, so each "
+             "delivery can be invoiced on its own. Services and charges (e.g. shipping) are still invoiced on "
+             "the ordered quantity. Cannot be changed once the order has an invoice.",
+    )
+
     # ---- versions -----------------------------------------------------------
     ahps_root_quote_id = fields.Many2one("sale.order", string="Original Quotation", copy=False, index="btree_not_null")
     ahps_version = fields.Integer(string="Version", copy=False, default=0)
@@ -348,6 +356,13 @@ class SaleOrder(models.Model):
         return orders
 
     def write(self, vals):
+        if "ahps_partial_invoice" in vals:
+            invoiced = self.filtered(
+                lambda o: o.ahps_partial_invoice != bool(vals["ahps_partial_invoice"]) and o.invoice_ids)
+            if invoiced:
+                raise UserError(self.env._(
+                    "Partial Invoice cannot be changed on %(orders)s: the order already has an invoice.",
+                    orders=", ".join(invoiced.mapped("name"))))
         res = super().write(vals)
         if "ahps_topup_percent" in vals:
             for order in self.filtered(lambda o: o.state in ("draft", "sent")):
