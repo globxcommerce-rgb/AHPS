@@ -50,7 +50,8 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="applies_to"/>
-                <field name="required"/>
+                <field name="required_customer"/>
+                <field name="required_supplier"/>
                 <field name="portal_visible"/>
                 <field name="description" optional="hide"/>
             </list>

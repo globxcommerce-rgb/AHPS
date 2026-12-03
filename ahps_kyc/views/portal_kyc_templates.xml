@@ -195,7 +195,7 @@
                                         <t t-set="kept_doc" t-value="kept.get(dt.id)"/>
                                         <div class="col-md-6">
                                             <label class="form-label mb-1"><t t-out="dt.name"/>
-                                                <span t-if="dt.required" class="text-danger">*</span>
+                                                <span t-if="dt._ahps_is_required(reg_type)" class="text-danger">*</span>
                                                 <small t-if="already and not kept_doc" class="text-success ms-1">(already received - upload again to replace)</small>
                                             </label>
                                             <div t-if="kept_doc" class="small text-success mb-1">

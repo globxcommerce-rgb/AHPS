@@ -224,7 +224,7 @@ class AhpsKycPortal(http.Controller):
                 else:
                     docs.append({"document_type_id": doc_type.id, "attachment": base64.b64encode(content).decode(),
                                  "attachment_name": name})
-            elif doc_type.required and doc_type not in existing_types:
+            elif doc_type._ahps_is_required(reg_type) and doc_type not in existing_types:
                 errors.append(f"{doc_type.name} is required.")
         return docs, errors
 

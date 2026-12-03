@@ -10,9 +10,13 @@ class AhpsKycDocumentType(models.Model):
 
     name = fields.Char(required=True, translate=True)
     sequence = fields.Integer(default=10)
-    required = fields.Boolean(
-        string="Required",
-        help="A document of this type must be attached before the KYC can be submitted.",
+    required_customer = fields.Boolean(
+        string="Required for Customers",
+        help="Customers must attach a document of this type before their KYC can be submitted.",
+    )
+    required_supplier = fields.Boolean(
+        string="Required for Suppliers",
+        help="Suppliers must attach a document of this type before their KYC can be submitted.",
     )
     applies_to = fields.Selection(
         [("customer", "Customers"), ("supplier", "Suppliers"), ("both", "Customers and Suppliers")],
@@ -28,9 +32,13 @@ class AhpsKycDocumentType(models.Model):
     def _ahps_types_for(self, registration_type):
         return self.search([("applies_to", "in", (registration_type or "customer", "both"))])
 
+    def _ahps_is_required(self, registration_type):
+        self.ensure_one()
+        return self.required_supplier if registration_type == "supplier" else self.required_customer
+
     @api.model
     def _ahps_required_types(self, registration_type):
-        return self._ahps_types_for(registration_type).filtered("required")
+        return self._ahps_types_for(registration_type).filtered(lambda t: t._ahps_is_required(registration_type))
 
 
 class AhpsKycDocument(models.Model):
