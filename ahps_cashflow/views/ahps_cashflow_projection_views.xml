@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Periods: analysis ===================== -->
+    <record id="ahps_cashflow_projection_line_view_list" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.line.list</field>
+        <field name="model">ahps.cashflow.projection.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="behind">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="projection_id"/>
+                <field name="name"/>
+                <field name="cash_in" sum="Total"/>
+                <field name="actual_in" sum="Total"/>
+                <field name="cash_out" sum="Total"/>
+                <field name="actual_out" sum="Total"/>
+                <field name="net" sum="Total"/>
+                <field name="actual_net" sum="Total"/>
+                <field name="net_variance" sum="Total"/>
+                <field name="variance_percent"/>
+                <field name="closing"/>
+                <field name="actual_closing"/>
+                <field name="behind" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_line_view_pivot" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.line.pivot</field>
+        <field name="model">ahps.cashflow.projection.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Projection vs Actual" sample="1">
+                <field name="date_start" interval="month" type="row"/>
+                <field name="cash_in" type="measure"/>
+                <field name="actual_in" type="measure"/>
+                <field name="cash_out" type="measure"/>
+                <field name="actual_out" type="measure"/>
+                <field name="net_variance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_line_view_graph" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.line.graph</field>
+        <field name="model">ahps.cashflow.projection.line</field>
+        <field name="arch" type="xml">
+            <graph string="Net Variance per Month" type="bar" sample="1">
+                <field name="date_start" interval="month"/>
+                <field name="net_variance" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_line_view_graph_compare" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.line.graph.compare</field>
+        <field name="model">ahps.cashflow.projection.line</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <graph string="Closing Cash by Scenario" type="line" sample="1">
+                <field name="date_start" interval="month"/>
+                <field name="projection_id"/>
+                <field name="closing" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_line_view_search" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.line.search</field>
+        <field name="model">ahps.cashflow.projection.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="projection_id"/>
+                <filter name="filter_behind" string="Behind Forecast" domain="[('behind', '=', True)]"/>
+                <separator/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="filter_date" string="Period" date="date_start"/>
+                <filter name="group_projection" string="Scenario" context="{'group_by': 'projection_id'}"/>
+                <filter name="group_month" string="Month" context="{'group_by': 'date_start:month'}"/>
+                <filter name="group_week" string="Week" context="{'group_by': 'date_start:week'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ahps_cashflow_projection_line" model="ir.actions.act_window">
+        <field name="name">Cash Projection vs Actual</field>
+        <field name="res_model">ahps.cashflow.projection.line</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_filter_approved': 1, 'search_default_filter_closed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No approved cash projection yet</p>
+            <p>Approve a cash projection to compare the projected and actual cash in and out, period by period.</p>
+        </field>
+    </record>
+
+    <record id="action_ahps_cashflow_projection_compare" model="ir.actions.act_window">
+        <field name="name">Compare Scenarios</field>
+        <field name="res_model">ahps.cashflow.projection.line</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'graph', 'view_id': ref('ahps_cashflow_projection_line_view_graph_compare')}),
+            Command.create({'view_mode': 'pivot', 'view_id': ref('ahps_cashflow_projection_line_view_pivot')}),
+            Command.create({'view_mode': 'list', 'view_id': ref('ahps_cashflow_projection_line_view_list')})]"/>
+        <field name="context">{'search_default_filter_draft': 1, 'search_default_filter_approved': 1}</field>
+    </record>
+
+    <!-- ===================== Invoices / bills behind the projection ===================== -->
+    <record id="ahps_cashflow_projection_detail_view_list" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.detail.list</field>
+        <field name="model">ahps.cashflow.projection.detail</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-warning="overdue">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="line_id"/>
+                <field name="date"/>
+                <field name="source"/>
+                <field name="partner_id"/>
+                <field name="name"/>
+                <field name="move_id" optional="hide"/>
+                <field name="overdue" optional="show"/>
+                <field name="amount" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_detail_view_pivot" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.detail.pivot</field>
+        <field name="model">ahps.cashflow.projection.detail</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="partner_id" type="row"/>
+                <field name="line_id" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_detail_view_search" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.detail.search</field>
+        <field name="model">ahps.cashflow.projection.detail</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="name"/>
+                <filter name="filter_receivable" string="Customer Invoices" domain="[('source', '=', 'receivable')]"/>
+                <filter name="filter_payable" string="Supplier Bills" domain="[('source', '=', 'payable')]"/>
+                <separator/>
+                <filter name="filter_overdue" string="Overdue" domain="[('overdue', '=', True)]"/>
+                <filter name="group_line" string="Period" context="{'group_by': 'line_id'}"/>
+                <filter name="group_source" string="Source" context="{'group_by': 'source'}"/>
+                <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ===================== Projection ===================== -->
+    <record id="ahps_cashflow_projection_view_form" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.form</field>
+        <field name="model">ahps.cashflow.projection</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'" groups="account.group_account_user"
+                            help="Fill the opening cash, collections and bill payments from accounting. Your adjustments and other in / out are kept."/>
+                    <button name="action_reload_manual_inputs" type="object" string="Reload Manual Inputs"
+                            invisible="state != 'draft' or not line_ids" groups="account.group_account_user"
+                            confirm="Other In / Other Out of every period will be replaced by the cash-flow manual inputs. Continue?"/>
+                    <button name="action_approve" type="object" string="Approve as Baseline" class="btn-primary"
+                            invisible="state != 'draft' or not line_ids" groups="account.group_account_manager"/>
+                    <button name="action_refresh_actuals" type="object" string="Refresh Actuals" class="btn-primary"
+                            invisible="state != 'approved'" groups="account.group_account_user"/>
+                    <button name="action_close" type="object" string="Close with Actuals"
+                            invisible="state != 'approved'" groups="account.group_account_manager"
+                            confirm="The actuals will be computed one last time and frozen. Continue?"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state != 'approved'" groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_details" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not line_ids">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Invoices</span>
+                                <span class="o_stat_text">&amp; Bills</span>
+                            </div>
+                        </button>
+                        <button name="action_view_cash_movements" type="object" class="oe_stat_button" icon="fa-exchange"
+                                invisible="state == 'draft'">
+                            <field name="cash_movement_count" widget="statinfo" string="Cash Movements"/>
+                        </button>
+                        <button name="action_view_payments_without_entry" type="object" class="oe_stat_button"
+                                icon="fa-money" invisible="not actual_payment_ids">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Payments Not</span>
+                                <span class="o_stat_text">in Bank Yet</span>
+                            </div>
+                        </button>
+                        <button name="action_view_analysis" type="object" class="oe_stat_button" icon="fa-bar-chart"
+                                invisible="state == 'draft'">
+                            <div class="o_stat_info"><span class="o_stat_text">Analysis</span></div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Base case, Customer X pays 60 days late"
+                                   readonly="state == 'closed'"/></h1>
+                    </div>
+                    <group>
+                        <group string="Setup">
+                            <field name="date_start" readonly="state != 'draft'"/>
+                            <label for="periods"/>
+                            <div class="o_row">
+                                <field name="periods" class="oe_inline" readonly="state != 'draft'"/>
+                                <field name="period_type" class="oe_inline" readonly="state != 'draft'"/>
+                            </div>
+                            <field name="include_overdue" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                            <field name="actual_payment_ids" invisible="1"/>
+                            <field name="computed_date" invisible="not computed_date"/>
+                            <field name="approved_by_id" invisible="not approved_by_id"/>
+                            <field name="approved_date" invisible="not approved_by_id"/>
+                            <field name="closed_by_id" invisible="not closed_by_id"/>
+                            <field name="closed_date" invisible="not closed_by_id"/>
+                            <field name="actuals_date" invisible="not actuals_date"/>
+                        </group>
+                        <group string="Cash Position" invisible="not line_ids">
+                            <field name="opening_balance"/>
+                            <field name="total_in"/>
+                            <field name="total_out"/>
+                            <field name="closing_balance" decoration-danger="closing_balance &lt; 0" class="fw-bold"/>
+                            <label for="lowest_balance"/>
+                            <div class="o_row">
+                                <field name="lowest_balance" decoration-danger="lowest_balance &lt; 0"/>
+                                <span invisible="not lowest_period">in <field name="lowest_period" class="oe_inline"/></span>
+                            </div>
+                            <field name="overdue_receivable"/>
+                            <field name="overdue_payable"/>
+                        </group>
+                        <group string="Actuals" invisible="state == 'draft'">
+                            <field name="actual_in"/>
+                            <field name="actual_out"/>
+                            <field name="actual_closing" decoration-danger="actual_closing &lt; 0"/>
+                            <field name="net_variance" decoration-danger="net_variance &lt; 0"
+                                   decoration-success="net_variance &gt; 0"/>
+                            <field name="variance_percent" decoration-danger="variance_percent &lt; 0"/>
+                        </group>
+                    </group>
+                    <div invisible="not line_ids" class="mb-3">
+                        <field name="chart" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="line_ids">
+                        Choose the start date and the horizon, then click <strong>Compute</strong>.
+                    </div>
+                    <notebook invisible="not line_ids">
+                        <page name="periods" string="Projection">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" create="0" delete="0" decoration-danger="behind">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" column_invisible="1"/>
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="date_start" column_invisible="1"/>
+                                    <field name="date_end" column_invisible="1"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="opening" optional="show"/>
+                                    <field name="collections" optional="show"/>
+                                    <field name="collection_adjust" optional="show"/>
+                                    <field name="bill_payments" optional="show"/>
+                                    <field name="payment_adjust" optional="show"/>
+                                    <field name="other_in" sum="Total"/>
+                                    <field name="other_out" sum="Total"/>
+                                    <field name="cash_in" sum="Total" optional="hide"/>
+                                    <field name="cash_out" sum="Total" optional="hide"/>
+                                    <field name="net" sum="Total" decoration-danger="net &lt; 0"/>
+                                    <field name="closing" decoration-danger="closing &lt; 0" decoration-bf="1"/>
+                                    <field name="actual_in" column_invisible="parent.state == 'draft'" optional="hide"/>
+                                    <field name="actual_out" column_invisible="parent.state == 'draft'" optional="hide"/>
+                                    <field name="actual_net" sum="Total" column_invisible="parent.state == 'draft'"/>
+                                    <field name="net_variance" sum="Total" column_invisible="parent.state == 'draft'"/>
+                                    <field name="variance_percent" column_invisible="parent.state == 'draft'" optional="hide"/>
+                                    <field name="actual_closing" column_invisible="parent.state == 'draft'"
+                                           decoration-danger="actual_closing &lt; 0"/>
+                                    <field name="behind" column_invisible="1"/>
+                                    <button name="action_view_details" type="object" icon="fa-file-text-o"
+                                            title="Invoices and bills of this period"/>
+                                    <button name="action_view_cash_movements" type="object" icon="fa-exchange"
+                                            title="Cash movements of this period" column_invisible="parent.state == 'draft'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="notes" string="Assumptions">
+                            <field name="note" placeholder="What this scenario assumes: late payers, big orders, loans ..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_view_list" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.list</field>
+        <field name="model">ahps.cashflow.projection</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'" decoration-danger="lowest_balance &lt; 0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="periods"/>
+                <field name="period_type"/>
+                <field name="opening_balance"/>
+                <field name="closing_balance"/>
+                <field name="lowest_balance"/>
+                <field name="lowest_period" optional="show"/>
+                <field name="actual_closing" optional="hide"/>
+                <field name="net_variance" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-success="state == 'approved'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ahps_cashflow_projection_view_search" model="ir.ui.view">
+        <field name="name">ahps.cashflow.projection.search</field>
+        <field name="model">ahps.cashflow.projection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="filter_negative" string="Cash Goes Negative" domain="[('lowest_balance', '&lt;', 0)]"/>
+                <filter name="filter_behind" string="Behind Forecast"
+                        domain="[('state', '!=', 'draft'), ('net_variance', '&lt;', 0)]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ahps_cashflow_projection" model="ir.actions.act_window">
+        <field name="name">Cash Projections</field>
+        <field name="res_model">ahps.cashflow.projection</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Project the cash for the coming weeks or months</p>
+            <p>Opening cash + open customer invoices - open supplier bills +/- your own figures, period by period.
+                Save several scenarios, approve one as the baseline and follow the actuals against it.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ahps_cashflow_projection_compare" name="Compare Cash Scenarios"
+              parent="account.account_reports_management_menu"
+              action="action_ahps_cashflow_projection_compare" sequence="90" groups="account.group_account_readonly"/>
+</odoo>

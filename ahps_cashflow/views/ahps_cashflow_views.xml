@@ -40,121 +40,14 @@
         <field name="view_mode">list</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Add payroll, planned withdrawals and other amounts</p>
-            <p>These amounts are added to the cash-flow forecast next to the open invoices and bills.</p>
+            <p>These amounts fill Other In / Other Out of new cash projections, next to the open invoices and bills.</p>
         </field>
     </record>
 
-    <!-- Forecast -->
-    <record id="ahps_cashflow_forecast_line_view_list" model="ir.ui.view">
-        <field name="name">ahps.cashflow.forecast.line.list</field>
-        <field name="model">ahps.cashflow.forecast.line</field>
-        <field name="arch" type="xml">
-            <list create="0" edit="0" delete="0" decoration-danger="closing &lt; 0">
-                <field name="currency_id" column_invisible="1"/>
-                <field name="name"/>
-                <field name="opening"/>
-                <field name="receipts" sum="Total"/>
-                <field name="payments" sum="Total"/>
-                <field name="manual_in" sum="Total"/>
-                <field name="manual_out" sum="Total"/>
-                <field name="net" sum="Total"/>
-                <field name="closing"/>
-                <button name="action_view_details" type="object" icon="fa-list" title="Details"/>
-            </list>
-        </field>
-    </record>
-
-    <record id="ahps_cashflow_forecast_view_form" model="ir.ui.view">
-        <field name="name">ahps.cashflow.forecast.form</field>
-        <field name="model">ahps.cashflow.forecast</field>
-        <field name="arch" type="xml">
-            <form>
-                <header>
-                    <button name="action_compute" type="object" string="Compute Forecast" class="btn-primary"/>
-                    <button name="action_view_details" type="object" string="All Details" invisible="not line_ids"/>
-                </header>
-                <sheet>
-                    <group>
-                        <group>
-                            <field name="date_start"/>
-                            <label for="periods"/>
-                            <div class="o_row">
-                                <field name="periods" class="oe_inline"/>
-                                <field name="period_type" class="oe_inline"/>
-                            </div>
-                            <field name="include_overdue"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
-                            <field name="currency_id" invisible="1"/>
-                        </group>
-                        <group invisible="not line_ids">
-                            <field name="opening_balance"/>
-                            <field name="closing_balance"/>
-                            <field name="lowest_balance" decoration-danger="lowest_balance &lt; 0"/>
-                            <field name="overdue_receivable"/>
-                            <field name="overdue_payable"/>
-                        </group>
-                    </group>
-                    <field name="line_ids"/>
-                </sheet>
-            </form>
-        </field>
-    </record>
-
-    <record id="action_ahps_cashflow_forecast" model="ir.actions.act_window">
-        <field name="name">Cash-Flow Forecast</field>
-        <field name="res_model">ahps.cashflow.forecast</field>
-        <field name="view_mode">form</field>
-        <field name="target">current</field>
-    </record>
-
-    <!-- Details -->
-    <record id="ahps_cashflow_forecast_detail_view_list" model="ir.ui.view">
-        <field name="name">ahps.cashflow.forecast.detail.list</field>
-        <field name="model">ahps.cashflow.forecast.detail</field>
-        <field name="arch" type="xml">
-            <list create="0" edit="0" delete="0" decoration-warning="overdue">
-                <field name="currency_id" column_invisible="1"/>
-                <field name="line_id"/>
-                <field name="date"/>
-                <field name="source"/>
-                <field name="partner_id"/>
-                <field name="name"/>
-                <field name="move_id" optional="hide"/>
-                <field name="overdue" optional="show"/>
-                <field name="amount" sum="Total"/>
-            </list>
-        </field>
-    </record>
-
-    <record id="ahps_cashflow_forecast_detail_view_pivot" model="ir.ui.view">
-        <field name="name">ahps.cashflow.forecast.detail.pivot</field>
-        <field name="model">ahps.cashflow.forecast.detail</field>
-        <field name="arch" type="xml">
-            <pivot>
-                <field name="source" type="row"/>
-                <field name="line_id" type="col"/>
-                <field name="amount" type="measure"/>
-            </pivot>
-        </field>
-    </record>
-
-    <record id="ahps_cashflow_forecast_detail_view_search" model="ir.ui.view">
-        <field name="name">ahps.cashflow.forecast.detail.search</field>
-        <field name="model">ahps.cashflow.forecast.detail</field>
-        <field name="arch" type="xml">
-            <search>
-                <field name="partner_id"/>
-                <field name="name"/>
-                <filter name="filter_overdue" string="Overdue" domain="[('overdue', '=', True)]"/>
-                <filter name="group_line" string="Period" context="{'group_by': 'line_id'}"/>
-                <filter name="group_source" string="Source" context="{'group_by': 'source'}"/>
-                <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
-            </search>
-        </field>
-    </record>
-
-    <menuitem id="menu_ahps_cashflow_forecast" name="Cash-Flow Forecast" parent="account.account_reports_management_menu"
-              action="action_ahps_cashflow_forecast" sequence="90" groups="account.group_account_readonly"/>
+    <menuitem id="menu_ahps_cashflow_projection" name="Cash Projections" parent="account.account_reports_management_menu"
+              action="action_ahps_cashflow_projection" sequence="88" groups="account.group_account_readonly"/>
+    <menuitem id="menu_ahps_cashflow_projection_line" name="Cash Projection vs Actual" parent="account.account_reports_management_menu"
+              action="action_ahps_cashflow_projection_line" sequence="89" groups="account.group_account_readonly"/>
     <menuitem id="menu_ahps_cashflow_manual" name="Cash-Flow Manual Inputs" parent="account.account_reports_management_menu"
               action="action_ahps_cashflow_manual" sequence="91" groups="account.group_account_user"/>
 </odoo>
