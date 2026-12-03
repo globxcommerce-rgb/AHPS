@@ -15,6 +15,8 @@ AHPS_REPORTS = {
     "stock.report_deliveryslip",
 }
 
+QUOTATION_REPORTS = {"sale.report_saleorder", "sale.report_saleorder_raw"}
+
 
 class IrActionsReport(models.Model):
     _inherit = "ir.actions.report"
@@ -35,4 +37,8 @@ class IrActionsReport(models.Model):
         report = self._get_report(report_ref)
         if report.report_name == "sale.report_saleorder_pro_forma" and res_ids:
             self.env["sale.order"].browse(res_ids)._ahps_ensure_pfi_number()
+        if report.report_name in QUOTATION_REPORTS and res_ids:
+            # printed or previewed: the quotation may now be sent by email (rendering for the email itself
+            # happens only after that check)
+            self.env["sale.order"].browse(res_ids).exists()._ahps_mark_printed()
         return super()._render_qweb_pdf(report_ref, res_ids=res_ids, data=data)

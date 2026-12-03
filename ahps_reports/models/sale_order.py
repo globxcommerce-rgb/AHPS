@@ -33,6 +33,11 @@ class SaleOrder(models.Model):
     )
     ahps_fx_rate_date = fields.Date(string="Rate Date", copy=False)
     ahps_fx_base_currency_id = fields.Many2one("res.currency", string="Base Currency", copy=False)
+    ahps_printed = fields.Boolean(
+        string="Quotation Printed", copy=False, readonly=True,
+        help="The quotation PDF was printed or previewed. It must be, at least once, before it can be sent "
+             "by email, so it is checked before it goes to the customer.",
+    )
     ahps_pfi_number = fields.Char(string="PFI No.", copy=False, readonly=True)
     ahps_pfi_date = fields.Date(string="PFI Date", copy=False)
     ahps_lead_time = fields.Char(string="Lead Time", help="e.g. 2-3 weeks after order confirmation")
@@ -346,8 +351,22 @@ class SaleOrder(models.Model):
                           else self.env._("prices, quantities or discounts changed"))
                 order.message_post(body=self.env._("Approval removed: %s after approval.", reason))
 
+    def _ahps_mark_printed(self):
+        self.filtered(lambda o: not o.ahps_printed and o.state in ("draft", "sent")).sudo().write(
+            {"ahps_printed": True})
+
+    def _ahps_check_printed(self):
+        if self.env.context.get("proforma"):
+            return
+        not_printed = self.filtered(lambda o: o.state in ("draft", "sent") and not o.ahps_printed)
+        if not_printed:
+            raise UserError(self.env._(
+                "Preview or print %(names)s at least once before sending it by email, so the document is "
+                "checked before it goes to the customer.", names=", ".join(not_printed.mapped("name"))))
+
     def action_quotation_send(self):
         self._ahps_check_approved()
+        self._ahps_check_printed()
         return super().action_quotation_send()
 
     def action_quotation_sent(self):
