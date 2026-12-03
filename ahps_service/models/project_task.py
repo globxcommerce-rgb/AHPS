@@ -1,14 +1,14 @@
 import math
 import re
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 COMPLETION_REPORT = "ahps_service.report_service_completion"
 TIMESHEET_REPORT = "ahps_service.report_service_timesheet"
 
 # "1.  Form Stability Tester Nibem-TPH sn. 3368" -> ("Form Stability Tester Nibem-TPH", "3368")
-NUMBERED_RE = re.compile(r"^\s*\d+\s*[.)]\s*")
+BULLET_RE = re.compile(r"^\s*(?:[-\u2013\u2022*\u00b7]+|\d+\s*[.)])\s*")
 SERIAL_RE = re.compile(r"\b(?:s/n|sn|serial(?:\s+no)?)\b\.?\s*[:#]?\s*", re.IGNORECASE)
 
 
@@ -27,6 +27,11 @@ class ProjectTask(models.Model):
              "their timesheets. Its timesheets fill the Service Time Sheet and the service dates of the "
              "Service Completion Form.",
     )
+    ahps_instruments_text = fields.Text(
+        string="Instruments", compute="_compute_ahps_instruments_text", store=True, readonly=False,
+        help="One instrument per line, e.g. 'Form Stability Tester Nibem-TPH sn. 3368' (the serial number "
+             "after 'sn.'). Filled from the note under the service line of the sales order: remove the lines "
+             "that are not instruments. Printed on the Service Completion Form.")
     ahps_service_ref = fields.Char(
         string="Service Time Sheet No.", copy=False, readonly=True,
         help="AHPS/SERV/2026.001, given the first time the Service Time Sheet is printed.")
@@ -74,19 +79,41 @@ class ProjectTask(models.Model):
                 texts += (sol.name or "").split("\n")
         return [t.strip() for t in texts if t.strip()]
 
+    @staticmethod
+    def _ahps_strip_bullet(text):
+        bullet = BULLET_RE.match(text)
+        return (text[bullet.end():] if bullet else text).strip()
+
+    @api.depends("sale_line_id", "ahps_is_completion_form")
+    def _compute_ahps_instruments_text(self):
+        for task in self:
+            # keep what was typed; fill it only while it is empty
+            task.ahps_instruments_text = task.ahps_instruments_text or (
+                task._ahps_instruments_from_order() if task.ahps_is_completion_form else False)
+
+    def _ahps_instruments_from_order(self):
+        self.ensure_one()
+        lines = [self._ahps_strip_bullet(t) for t in self._ahps_instrument_text_lines()]
+        return "\n".join(l for l in lines if l) or False
+
+    def action_ahps_reload_instruments(self):
+        for task in self:
+            task.ahps_instruments_text = task._ahps_instruments_from_order()
+        return True
+
     def _ahps_instruments(self):
-        """[(instrument name, serial number)]: numbered lines or lines with a serial number ("sn.")."""
+        """[(instrument name, serial number)], one per line of the Instruments list."""
         self.ensure_one()
         rows = []
-        for text in self._ahps_instrument_text_lines():
-            numbered = NUMBERED_RE.match(text)
-            if numbered:
-                text = text[numbered.end():]
+        for text in (self.ahps_instruments_text or "").split("\n"):
+            text = self._ahps_strip_bullet(text)
+            if not text:
+                continue
             serial = SERIAL_RE.search(text)
             if serial:
                 rows.append((text[:serial.start()].strip(" ,-:"), text[serial.end():].strip()))
-            elif numbered:
-                rows.append((text.strip(), ""))
+            else:
+                rows.append((text, ""))
         return rows
 
     def _ahps_instrument_rows(self, min_rows=10):

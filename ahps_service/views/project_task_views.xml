@@ -27,6 +27,18 @@
                     <field name="ahps_sign_request_count" widget="statinfo" string="Signatures"/>
                 </button>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page name="ahps_instruments" string="Instruments" invisible="not ahps_is_completion_form or is_template">
+                    <div class="text-muted mb-2">
+                        One instrument per line, serial number after "sn." (e.g. Form Stability Tester Nibem-TPH sn. 3368).
+                        Remove the lines that are not instruments.
+                        <button name="action_ahps_reload_instruments" type="object" string="Reload from Sales Order"
+                                class="btn-link p-0 ms-2" icon="fa-refresh"
+                                confirm="Replace the list with the note under the service line of the sales order?"/>
+                    </div>
+                    <field name="ahps_instruments_text" nolabel="1" placeholder="Form Stability Tester Nibem-TPH sn. 3368"/>
+                </page>
+            </xpath>
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="ahps_is_completion_form"/>
                 <field name="ahps_is_service_timesheet"/>

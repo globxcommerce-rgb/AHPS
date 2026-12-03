@@ -1,6 +1,6 @@
 {
     "name": "aHPS Service Documents",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "summary": "Service Completion Form and Service Time Sheet on project tasks, sent for signature with Sign",
     "description": """
 Service documents for projects created from a sales order (project templates):
@@ -8,7 +8,8 @@ Service documents for projects created from a sales order (project templates):
 * Tick a task of the project template as the *Service Completion Form* task and one as the
   *Service Time Sheet* task (travel and execution: timesheets are logged on it)
 * Service Completion Form: customer details and customer PO from the sales order, the instrument list
-  read from the note under the service line (e.g. "1. Form Stability Tester Nibem-TPH sn. 3368"),
+  (Instruments tab of the task, filled from the note under the service line and editable,
+  e.g. "Form Stability Tester Nibem-TPH sn. 3368"),
   service start / end and technician from the timesheets, technician and customer sign-off
 * Service Time Sheet (AHPS/SERV/2026.001): client details, the timesheet lines (date, day, description,
   hours), client and service provider declarations and sign-off
