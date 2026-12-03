@@ -6,7 +6,7 @@ Custom modules for Advanced Helios Process Solutions Ltd (aHPS), implemented by 
 |---|---|
 | `ahps_kyc` | KYC for customers **and** suppliers: separate, locked online forms for customers and suppliers (the form follows *Registers As* on the contact), KYC tab and documents, workflow (Send KYC Link → Submitted → Approve / Reject), customer ID `CYYYY.NNN` / supplier ID `SYYYY.NNN`, customer categories as contact tags, duplicate-company warning, blocks sending/confirming quotations and posting invoices until the KYC is approved |
 | `ahps_reports` | aHPS document layouts: Quotation (instruments / spare parts / service), Pro Forma Invoice, Customer Invoice / Credit Note, Request for Quotation, Purchase Order. Partner logos as uploadable records, quotation currency switch (EUR base price list → USD / KES), MD approval and signature |
-| `ahps_sales` | FRD sales controls: top-up margin, quotation versions, hard blocks (expired pricing, deposit, credit limit, overdue), expiry reminders, customer PO, invoice check, revenue category / supplier, price change requests |
+| `ahps_sales` | FRD sales controls: top-up margin, quotation versions, hard blocks (expired pricing, deposit, credit limit, overdue), expiry reminders, customer PO, invoice check, supplier per quotation, price change requests |
 | `ahps_service` | Service documents on project tasks: tick the *Service Completion Form* and *Service Time Sheet* (travel & execution) tasks on the project template; the completion form reads the customer, PO and instrument list (note under the service line) from the sales order, the time sheet lists the task's timesheets; both can be previewed or uploaded to Sign for signing |
 | `ahps_cashflow` | Cash projection (bank balances, receivables, payables, editable manual figures) by week or month, with chart, scenarios and actuals |
 
@@ -110,10 +110,8 @@ Customer form, *Sales & Purchase* tab: *Payment Type* (Advance / Credit), *Depos
 * A draft customer invoice shows a warning when it differs from the sales order (unit price, discount, quantity above
   ordered, currency, customer) or when the invoices of the order exceed the customer PO total.
 
-### Revenue category and supplier (FRD 2.1, 8.1)
-* Categories (Sales › Configuration › Revenue Categories): Haffmans Instruments, Haffmans Spare Parts, Sudmo Parts,
-  Haffmans AMS, BMF Parts, AHPS Service, Others. Set *Revenue Category* on the products.
-* The order takes the category and the first vendor of its largest line (can be changed); both can be grouped in the
+### Supplier (FRD 2.1, 8.1)
+* The order takes the first vendor of its largest line as *Supplier* (can be changed); it can be grouped in the
   quotation list and in Sales › Reporting.
 
 ### Price list changes (FRD 2.1)

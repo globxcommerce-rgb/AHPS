@@ -1,6 +1,6 @@
 {
     "name": "aHPS Sales Controls",
-    "version": "20.0.1.3.0",
+    "version": "20.0.1.4.0",
     "summary": "aHPS quotation controls: top-up margin, versions, hard blocks",
     "description": """
 Sales controls from the aHPS Functional Requirement Document (FRD):
@@ -15,7 +15,7 @@ Sales controls from the aHPS Functional Requirement Document (FRD):
 * Customer payment type (Advance / Credit), deposit %, payment term detail (LC / CAD)
 * Customer PO number, date, amount and document on the sales order, and a warning on
   customer invoices that do not match the sales order / customer PO
-* Revenue category and supplier per quotation, in the sales analysis
+* Supplier per quotation, in the sales analysis
 * Price list: comment per article and price changes through management approval
 * Partial Invoice flag on the quotation: its products are invoiced on the delivered quantities
 """,
@@ -26,12 +26,10 @@ Sales controls from the aHPS Functional Requirement Document (FRD):
     "depends": ["ahps_reports", "sale_management", "account"],
     "data": [
         "security/ir.access.csv",
-        "data/ahps_revenue_category_data.xml",
         "data/ir_cron_data.xml",
         "views/res_company_views.xml",
         "views/res_partner_views.xml",
         "views/product_views.xml",
-        "views/ahps_revenue_category_views.xml",
         "views/ahps_price_change_views.xml",
         "views/sale_order_views.xml",
         "views/account_payment_views.xml",

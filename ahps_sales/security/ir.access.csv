@@ -1,5 +1,3 @@
 id,name,model_id,group_id/id,operation,domain
-access_ahps_revenue_category_user,ahps.revenue.category user,ahps.revenue.category,base.group_user,r,
-access_ahps_revenue_category_manager,ahps.revenue.category manager,ahps.revenue.category,sales_team.group_sale_manager,crud,
 access_ahps_price_change_salesman,ahps.price.change salesman,ahps.price.change,sales_team.group_sale_salesman,cru,
 access_ahps_price_change_manager,ahps.price.change manager,ahps.price.change,sales_team.group_sale_manager,crud,

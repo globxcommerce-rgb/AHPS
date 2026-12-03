@@ -64,14 +64,9 @@ class SaleOrder(models.Model):
     ahps_customer_po_file = fields.Binary(string="Customer PO Document", attachment=True, copy=False)
     ahps_customer_po_filename = fields.Char(copy=False)
 
-    # ---- revenue category / supplier ---------------------------------------
-    ahps_revenue_category_id = fields.Many2one(
-        "ahps.revenue.category", string="Revenue Category", compute="_compute_ahps_revenue_category",
-        store=True, readonly=False, index=True,
-        help="Filled from the products (largest line); can be changed. Used in the sales analysis.",
-    )
+    # ---- supplier -----------------------------------------------------------
     ahps_supplier_id = fields.Many2one(
-        "res.partner", string="Supplier", compute="_compute_ahps_revenue_category",
+        "res.partner", string="Supplier", compute="_compute_ahps_supplier",
         store=True, readonly=False, index=True,
         help="Main supplier of the quoted products (first vendor of the largest line); can be changed.",
     )
@@ -115,21 +110,16 @@ class SaleOrder(models.Model):
             order.ahps_deposit_received = received
 
     @api.depends("order_line.product_id", "order_line.price_subtotal")
-    def _compute_ahps_revenue_category(self):
+    def _compute_ahps_supplier(self):
         for order in self:
-            category = order.ahps_revenue_category_id
             supplier = order.ahps_supplier_id
             goods = order.order_line.filtered(
                 lambda l: not l.display_type and l.product_id and not l.product_id.product_tmpl_id.ahps_charge_type)
-            if goods:
+            if goods and not supplier:
                 main = goods.sorted(lambda l: l.price_subtotal, reverse=True)[0]
-                if not category:
-                    category = main.product_id.product_tmpl_id.ahps_revenue_category_id
-                if not supplier:
-                    seller = main.product_id.seller_ids.filtered(
-                        lambda s: not s.product_id or s.product_id == main.product_id)[:1]
-                    supplier = seller.partner_id.commercial_partner_id
-            order.ahps_revenue_category_id = category
+                seller = main.product_id.seller_ids.filtered(
+                    lambda s: not s.product_id or s.product_id == main.product_id)[:1]
+                supplier = seller.partner_id.commercial_partner_id
             order.ahps_supplier_id = supplier
 
     @api.depends("state", "validity_date", "partner_id", "amount_total", "ahps_deposit_received",

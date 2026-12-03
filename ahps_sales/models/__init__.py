@@ -1,6 +1,5 @@
 from . import res_company
 from . import res_partner
-from . import ahps_revenue_category
 from . import product
 from . import ahps_price_change
 from . import sale_order_line

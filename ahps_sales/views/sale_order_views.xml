@@ -70,7 +70,6 @@
 
             <!-- reporting -->
             <xpath expr="//group[@name='sale_reporting']" position="inside">
-                <field name="ahps_revenue_category_id" options="{'no_create': True}"/>
                 <field name="ahps_supplier_id" options="{'no_create': True}"/>
             </xpath>
 
@@ -99,7 +98,6 @@
         <field name="inherit_id" ref="sale.sale_order_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='partner_id']" position="after">
-                <field name="ahps_revenue_category_id" optional="hide"/>
                 <field name="ahps_supplier_id" optional="hide"/>
             </xpath>
         </field>
@@ -112,7 +110,6 @@
         <field name="arch" type="xml">
             <xpath expr="//search" position="inside">
                 <field name="ahps_supplier_id"/>
-                <filter name="ahps_group_category" string="Revenue Category" context="{'group_by': 'ahps_revenue_category_id'}"/>
                 <filter name="ahps_group_supplier" string="Supplier" context="{'group_by': 'ahps_supplier_id'}"/>
             </xpath>
         </field>

@@ -19,11 +19,6 @@ def _ahps_raise_price_change(env):
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
-    ahps_revenue_category_id = fields.Many2one(
-        "ahps.revenue.category", string="Revenue Category",
-        help="Category used to analyse quotations and revenue (e.g. Haffmans Instruments, Sudmo Parts).",
-    )
-
     def write(self, vals):
         if "list_price" in vals and not _ahps_price_change_allowed(self.env):
             changed = self.filtered(lambda t: t.currency_id.compare_amounts(t.list_price, vals["list_price"] or 0.0))

@@ -1,16 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="product_template_form_view_ahps_sales" model="ir.ui.view">
-        <field name="name">product.template.form.ahps.sales</field>
-        <field name="model">product.template</field>
-        <field name="inherit_id" ref="ahps_reports.product_template_form_view_ahps_reports"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='ahps_charge_type']" position="after">
-                <field name="ahps_revenue_category_id" options="{'no_create': True}"/>
-            </xpath>
-        </field>
-    </record>
-
     <record id="product_pricelist_view_ahps_sales" model="ir.ui.view">
         <field name="name">product.pricelist.form.ahps.sales</field>
         <field name="model">product.pricelist</field>
