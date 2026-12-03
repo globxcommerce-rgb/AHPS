@@ -14,6 +14,7 @@ SERIAL_RE = re.compile(r"\b(?:s/n|sn|serial(?:\s+no)?)\b\.?\s*[:#]?\s*", re.IGNO
 
 
 class ProjectTask(models.Model):
+    _name = "project.task"
     _inherit = ["project.task", "ahps.report.mixin"]
 
     ahps_is_completion_form = fields.Boolean(
