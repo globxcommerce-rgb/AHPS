@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_task_form_ahps_service" model="ir.ui.view">
+        <field name="name">project.task.form.ahps.service</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_ahps_preview_completion_form" type="object" string="Preview Completion Form"
+                        icon="fa-eye" invisible="not ahps_is_completion_form or is_template"
+                        help="Open the Service Completion Form PDF in a new tab."/>
+                <button name="action_ahps_sign_completion_form" type="object" string="Upload to Sign"
+                        class="btn-primary" invisible="not ahps_is_completion_form or is_template"
+                        groups="sign.group_sign_user"
+                        help="Upload the Service Completion Form to Sign, place the signature fields and send it for signing."/>
+                <button name="action_ahps_preview_service_timesheet" type="object" string="Preview Time Sheet"
+                        icon="fa-eye" invisible="not ahps_is_service_timesheet or is_template"
+                        help="Open the Service Time Sheet PDF in a new tab."/>
+                <button name="action_ahps_sign_service_timesheet" type="object" string="Upload to Sign"
+                        class="btn-primary" invisible="not ahps_is_service_timesheet or is_template"
+                        groups="sign.group_sign_user"
+                        help="Upload the Service Time Sheet to Sign, place the signature fields and send it for signing."/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ahps_view_sign_requests" type="object" class="oe_stat_button" icon="fa-pencil"
+                        invisible="not ahps_sign_request_count" groups="sign.group_sign_user">
+                    <field name="ahps_sign_request_count" widget="statinfo" string="Signatures"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="ahps_is_completion_form"/>
+                <field name="ahps_is_service_timesheet"/>
+                <field name="ahps_service_ref" invisible="not ahps_service_ref"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_service_completion" model="ir.actions.report">
+        <field name="name">Service Completion Form</field>
+        <field name="model">project.task</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ahps_service.report_service_completion</field>
+        <field name="print_report_name">'Service Completion Form - %s' % (object._ahps_service_order().name or object.name)</field>
+        <field name="paperformat_id" ref="ahps_reports.paperformat_ahps_a4"/>
+    </record>
+
+    <record id="action_report_service_timesheet" model="ir.actions.report">
+        <field name="name">Service Time Sheet</field>
+        <field name="model">project.task</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ahps_service.report_service_timesheet</field>
+        <field name="print_report_name">'Service Time Sheet - %s' % (object.ahps_service_ref or object.name).replace('/', '-')</field>
+        <field name="paperformat_id" ref="ahps_reports.paperformat_ahps_a4"/>
+    </record>
+
+    <template id="ahps_service_styles">
+        <style>
+            .ahps-svc table.svc { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5px solid #000; }
+            .ahps-svc table.svc td { border: 1px solid #000; padding: 1px 4px; font-size: 10.5px; height: 15px;
+                                     overflow: hidden; vertical-align: top; }
+            .ahps-svc table.svc td.h { background: #0070C0; color: #fff; font-weight: bold; }
+            .ahps-svc table.svc td.b { font-weight: bold; }
+            .ahps-svc table.svc td.band { background: #A9D08E; height: 22px; }
+            .ahps-svc table.svc td.sig { height: 60px; }
+            .ahps-svc table.svc td.none { border: 0 none; }
+            .ahps-svc table.svc td.wrap { white-space: normal; }
+            .ahps-svc table.svc td.r { text-align: right; }
+            .ahps-svc .svc-company { font-size: 10.5px; line-height: 1.35; }
+            .ahps-svc .svc-company a { color: #0563C1; text-decoration: underline; }
+            .ahps-svc .svc-title { font-size: 15px; font-weight: bold; text-align: center; }
+            .ahps-svc .svc-bigtitle { font-size: 24px; font-weight: bold; }
+            .ahps-svc .svc-ref { font-size: 15px; color: #4472C4; padding-top: 6px; }
+            .ahps-svc table.ts td.h { background: #4472C4; }
+        </style>
+    </template>
+
+    <!-- logo | accreditation badge + title | company address -->
+    <template id="ahps_service_company">
+        <t t-set="cp" t-value="company.partner_id"/>
+        <div class="svc-company">
+            <div t-out="company.name"/>
+            <div t-if="cp.street" t-out="cp.street"/>
+            <div t-if="cp.street2" t-out="cp.street2"/>
+            <div t-if="cp.city or cp.country_id"><t t-out="cp.city"/><t t-if="cp.city and cp.country_id"> – </t><t t-out="cp.country_id.name"/></div>
+            <div t-if="company.phone">Tel. <t t-out="company.phone"/></div>
+            <div t-if="company.email"><a t-att-href="'mailto:%s' % company.email" t-out="company.email"/></div>
+            <div t-if="company.website and ahps_show_website" t-out="company.website.replace('https://', '').replace('http://', '')"/>
+        </div>
+    </template>
+
+    <template id="ahps_service_logo">
+        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo" style="max-height: 64px; max-width: 170px;"/>
+        <img t-else="" src="/ahps_reports/static/img/ahps_logo.png" alt="Logo" style="max-height: 64px; max-width: 170px;"/>
+    </template>
+
+    <template id="ahps_service_badge">
+        <t t-set="badge" t-value="company._ahps_document_logos('accreditation')[:1]"/>
+        <img t-if="badge" t-att-src="image_data_uri(badge.image)" t-att-alt="badge.name" t-att-style="'max-height: %spx; max-width: 110px;' % (ahps_badge_height or 70)"/>
+    </template>
+
+    <!-- ===================== SERVICE COMPLETION FORM ===================== -->
+    <template id="report_service_completion">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="ahps_service.report_service_completion_document" t-lang="o._ahps_customer()[0].lang"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_service_completion_document">
+        <t t-call="ahps_reports.ahps_layout">
+            <t t-call="ahps_service.ahps_service_styles"/>
+            <t t-set="order" t-value="o._ahps_service_order()"/>
+            <t t-set="customer" t-value="o._ahps_customer()"/>
+            <t t-set="cust" t-value="customer[0]"/>
+            <t t-set="contact" t-value="customer[1]"/>
+            <t t-set="dates" t-value="o._ahps_service_dates()"/>
+            <div class="ahps-svc">
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="width: 30%; vertical-align: middle;"><t t-call="ahps_service.ahps_service_logo"/></td>
+                        <td style="width: 34%; text-align: center; vertical-align: top;">
+                            <t t-call="ahps_service.ahps_service_badge"/>
+                            <div class="svc-title" style="padding-top: 4px;">SERVICE COMPLETION FORM</div>
+                        </td>
+                        <td style="width: 36%; vertical-align: top; padding-left: 20px;"><t t-call="ahps_service.ahps_service_company"/></td>
+                    </tr>
+                </table>
+                <table style="margin: 14px 0 6px 0; font-size: 11px;">
+                    <tr>
+                        <td style="font-weight: bold; text-decoration: underline; width: 140px;">PO Number</td>
+                        <td style="font-weight: bold; color: #2F5597;" t-out="order.client_order_ref or ''"/>
+                    </tr>
+                </table>
+
+                <table class="svc">
+                    <colgroup><col style="width: 21%;"/><col style="width: 29%;"/><col style="width: 21%;"/><col style="width: 29%;"/></colgroup>
+                    <tr><td class="h" colspan="4">Customer Details</td></tr>
+                    <tr><td class="b">Company name</td><td t-out="cust.name or ''"/>
+                        <td class="b">Contact Person</td><td t-out="contact.name or ''"/></tr>
+                    <tr><td class="b">Town</td><td t-out="cust.city or ''"/>
+                        <td class="b">E-mail</td><td t-out="contact.email or cust.email or ''"/></tr>
+                    <tr><td class="b">Country</td><td t-out="cust.country_id.name or ''"/>
+                        <td class="b">Phone</td><td t-out="contact.phone or cust.phone or ''"/></tr>
+                    <tr><td colspan="4" style="height: 22px;"/></tr>
+                    <tr><td class="h">Instrument Name</td><td class="h">Serial Number</td>
+                        <td class="h">Instrument Name</td><td class="h">Serial Number</td></tr>
+                    <tr t-foreach="o._ahps_instrument_rows()" t-as="row">
+                        <td t-out="row[0][0]"/><td t-out="row[0][1]"/>
+                        <td t-out="row[1][0]"/><td t-out="row[1][1]"/>
+                    </tr>
+                    <tr><td colspan="4"/></tr>
+                    <tr><td class="band" colspan="4"/></tr>
+                    <tr><td class="h">Service Start (date/time)</td><td t-out="o._ahps_fmt_date(dates[0])"/>
+                        <td class="h">Service End (date/time)</td><td t-out="o._ahps_fmt_date(dates[1])"/></tr>
+                    <tr><td colspan="4" style="height: 36px;"/></tr>
+                    <!-- technician -->
+                    <tr><td class="h">Service Technician</td><td colspan="3" class="none" style="border-top: 1px solid #000;"/></tr>
+                    <tr><td class="h" colspan="2">Name</td><td class="h" colspan="2">Signature</td></tr>
+                    <tr><td colspan="2" t-out="o._ahps_technicians()"/><td colspan="2" rowspan="3" class="sig"/></tr>
+                    <tr><td class="h" colspan="2">Date</td></tr>
+                    <tr><td colspan="2" t-out="o._ahps_fmt_date(dates[1])"/></tr>
+                    <tr><td colspan="4" style="height: 14px;"/></tr>
+                    <!-- customer -->
+                    <tr><td class="h">Customer's Approval</td>
+                        <td colspan="3" style="font-style: italic;">I herewith confirm that Service has been done as per the purchase order</td></tr>
+                    <tr><td class="h" colspan="2">Name</td><td class="h" colspan="2">Signature</td></tr>
+                    <tr><td colspan="2" t-out="contact.name or ''"/><td colspan="2" rowspan="3" class="sig"/></tr>
+                    <tr><td class="h" colspan="2">Date</td></tr>
+                    <tr><td colspan="2" t-out="o._ahps_fmt_date(dates[1])"/></tr>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===================== SERVICE TIME SHEET ===================== -->
+    <template id="report_service_timesheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="ahps_service.report_service_timesheet_document" t-lang="o._ahps_customer()[0].lang"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_service_timesheet_document">
+        <t t-call="ahps_reports.ahps_layout">
+            <t t-call="ahps_service.ahps_service_styles"/>
+            <t t-set="order" t-value="o._ahps_service_order()"/>
+            <t t-set="customer" t-value="o._ahps_customer()"/>
+            <t t-set="cust" t-value="customer[0]"/>
+            <t t-set="contact" t-value="customer[1]"/>
+            <t t-set="lines" t-value="o._ahps_timesheets()"/>
+            <t t-set="dates" t-value="o._ahps_service_dates()"/>
+            <div class="ahps-svc">
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="width: 26%; vertical-align: middle;"><t t-call="ahps_service.ahps_service_logo"/></td>
+                        <td style="width: 40%; vertical-align: middle; padding-left: 10px;">
+                            <div class="svc-bigtitle">SERVICE TIME SHEET</div>
+                            <div class="svc-ref">AHPS Ref. No.: <t t-out="o.ahps_service_ref or ''"/></div>
+                        </td>
+                        <td style="width: 34%; vertical-align: top;">
+                            <t t-set="ahps_show_website" t-value="True"/>
+                            <t t-call="ahps_service.ahps_service_company"/>
+                            <div style="text-align: right; margin-top: -40px;">
+                                <t t-set="ahps_badge_height" t-value="55"/>
+                                <t t-call="ahps_service.ahps_service_badge"/>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <table class="svc ts" style="margin-top: 10px;">
+                    <colgroup><col style="width: 20%;"/><col style="width: 30%;"/><col style="width: 20%;"/><col style="width: 30%;"/></colgroup>
+                    <tr><td class="h">CLIENT NAME</td><td>: <t t-out="cust.name or ''"/></td>
+                        <td class="h">JOB NUMBER</td><td>: <t t-out="order.client_order_ref or order.name or ''"/></td></tr>
+                    <tr><td class="h">CITY</td><td>: <t t-out="cust.city or ''"/></td>
+                        <td class="h">CONTACT PERSON</td><td>: <t t-out="contact.name or ''"/></td></tr>
+                    <tr><td class="h">COUNTRY</td><td>: <t t-out="cust.country_id.name or ''"/></td>
+                        <td class="h">E-MAIL ADDRESS</td><td>: <t t-out="contact.email or cust.email or ''"/></td></tr>
+                </table>
+
+                <table class="svc ts" style="margin-top: 8px;">
+                    <colgroup><col style="width: 13%;"/><col style="width: 12%;"/><col style="width: 63%;"/><col style="width: 12%;"/></colgroup>
+                    <tr><td class="h">DATE</td><td class="h">DAY</td><td class="h">JOB DESCRIPTION</td><td class="h r">HOURS</td></tr>
+                    <tr t-foreach="lines" t-as="line">
+                        <td t-out="o._ahps_fmt_date(line.date)"/>
+                        <td t-out="line.date.strftime('%A') if line.date else ''"/>
+                        <td class="wrap" t-out="line.name or ''"/>
+                        <td class="r" t-out="o._ahps_fmt_hours(line.unit_amount)"/>
+                    </tr>
+                    <tr t-foreach="range(o._ahps_blank_rows(lines, 6))" t-as="blank"><td/><td/><td/><td/></tr>
+                    <tr><td colspan="3" class="b r">TOTAL HOURS</td>
+                        <td class="b r" t-out="o._ahps_fmt_hours(o._ahps_total_hours(lines))"/></tr>
+                </table>
+
+                <table class="svc ts" style="margin-top: 8px;">
+                    <colgroup><col style="width: 50%;"/><col style="width: 50%;"/></colgroup>
+                    <tr><td class="h">CLIENT DECLARATION</td><td class="h">SERVICE PROVIDER DECLARATION</td></tr>
+                    <tr>
+                        <td class="wrap" style="height: 48px;">I confirm that the above time record of hours is correct and the service provider has done the necessary service activities as per the contract.</td>
+                        <td class="wrap">I certify that the above time record of hours is accurate. I further certify that the service technician is over 18 years of age and that he/she is qualified to perform the service job as per the given contract.</td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%; margin-top: 8px; border-collapse: collapse;">
+                    <tr>
+                        <td style="width: 46%; vertical-align: top; padding: 0;">
+                            <table class="svc ts">
+                                <tr><td class="h">CLIENT REPRESENTATIVE NAME</td></tr>
+                                <tr><td t-out="contact.name or ''"/></tr>
+                                <tr><td class="h">SIGNATURE</td></tr>
+                                <tr><td class="sig"/></tr>
+                                <tr><td class="h">DATE</td></tr>
+                                <tr><td t-out="o._ahps_fmt_long_date(dates[1])"/></tr>
+                            </table>
+                        </td>
+                        <td style="width: 8%;"/>
+                        <td style="width: 46%; vertical-align: top; padding: 0;">
+                            <table class="svc ts">
+                                <tr><td class="h">TECHNICIAN NAME</td></tr>
+                                <tr><td t-out="o._ahps_technicians()"/></tr>
+                                <tr><td class="h">SIGNATURE</td></tr>
+                                <tr><td class="sig"/></tr>
+                                <tr><td class="h">DATE</td></tr>
+                                <tr><td t-out="o._ahps_fmt_long_date(dates[1])"/></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>
