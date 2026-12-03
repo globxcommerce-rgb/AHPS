@@ -1,4 +1,3 @@
-import base64
 import math
 import re
 
@@ -171,10 +170,9 @@ class ProjectTask(models.Model):
         reference = self.ahps_service_ref if report_name == TIMESHEET_REPORT else (order.name or self.name)
         attachment = self.env["ir.attachment"].create({
             "name": "%s - %s.pdf" % (label, reference),
-            "datas": base64.b64encode(pdf),
+            "raw": pdf,
             "res_model": self._name,
             "res_id": self.id,
-            "mimetype": "application/pdf",
         })
         template_id, template_name = self.env["sign.template"].create_sign_template_from_ir_attachment_data(
             attachment.id, self.id, self._name)
