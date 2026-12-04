@@ -234,6 +234,16 @@ class ProjectTask(models.Model):
             raise UserError(self.env._("Log the timesheets on this task before sending the Service Time Sheet."))
         return self._ahps_upload_to_sign(TIMESHEET_REPORT, self.env._("Service Time Sheet"))
 
+    def _ahps_set_sign_folder(self, template):
+        """File the signed documents in the project's Documents folder instead of the generic
+        Sign folder. Does nothing without Documents (documents_sign / documents_project) or when
+        the project has no folder."""
+        if "folder_id" not in template._fields or "documents_folder_id" not in self.project_id._fields:
+            return
+        folder = self.project_id.sudo().documents_folder_id
+        if folder:
+            template.sudo().folder_id = folder
+
     def _ahps_upload_to_sign(self, report_name, label):
         """Attach the PDF to the task and open it in Sign, linked to the task, to place the
         signature fields and send it."""
@@ -249,6 +259,7 @@ class ProjectTask(models.Model):
         })
         template_id, template_name = self.env["sign.template"].create_sign_template_from_ir_attachment_data(
             attachment.id, self.id, self._name)
+        self._ahps_set_sign_folder(self.env["sign.template"].browse(template_id))
         self.message_post(body=self.env._("%s uploaded to Sign.", label), attachment_ids=attachment.ids)
         return {
             "type": "ir.actions.client",
