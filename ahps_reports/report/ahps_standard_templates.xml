@@ -122,7 +122,7 @@
         <t t-set="ahps_partner" t-value="o.partner_id"/>
         <div class="mb-0" t-field="o.partner_id.commercial_partner_id"
              t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
-        <div t-if="o.partner_id.commercial_partner_id.ahps_supplier_number" class="mb-0">Supplier ID: <t t-out="o.partner_id.commercial_partner_id.ahps_supplier_number"/></div>
+        <div t-if="o.partner_id.commercial_partner_id.ahps_supplier_number or o.partner_id.commercial_partner_id.ref" class="mb-0">Supplier ID: <t t-out="o.partner_id.commercial_partner_id.ahps_supplier_number or o.partner_id.commercial_partner_id.ref"/></div>
         <t t-call="ahps_reports.ahps_std_contact_lines"/>
     </template>
 

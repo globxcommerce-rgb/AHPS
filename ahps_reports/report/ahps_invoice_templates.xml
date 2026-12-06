@@ -38,6 +38,8 @@
         <div style="font-weight: bold; text-decoration: underline;" t-out="ahps_heading"/>
         <div t-out="ahps_partner.commercial_partner_id.name"/>
         <div t-foreach="o._ahps_address_lines(ahps_partner)" t-as="addr_line" t-out="addr_line"/>
+        <div t-if="ahps_partner.commercial_partner_id.ahps_customer_number">Customer ID: <t t-out="ahps_partner.commercial_partner_id.ahps_customer_number"/></div>
+        <div t-if="ahps_heading == 'INVOICE ADDRESS' and ahps_partner.commercial_partner_id.vat">Tax ID: <t t-out="ahps_partner.commercial_partner_id.vat"/></div>
         <div>&amp;nbsp;</div>
         <div t-if="attn">Att: <t t-out="attn.name"/></div>
         <t t-set="phone" t-value="attn.phone or ahps_partner.commercial_partner_id.phone"/>
@@ -94,13 +96,15 @@
                     <td class="c" t-out="ahps_number"/>
                 </tr>
                 <tr style="background: #D9D9D9;">
-                    <td class="c" colspan="2" style="font-weight: bold;">Payment Term</td>
+                    <td class="c" style="font-weight: bold;">Payment Term</td>
+                    <td class="c" style="font-weight: bold;">Due Date</td>
                     <td class="c" style="font-weight: bold;">Delivery Term</td>
                     <td class="c" style="font-weight: bold;">Port of Loading</td>
                     <td class="c" style="font-weight: bold;">Final Destination</td>
                 </tr>
                 <tr>
-                    <td class="c wrap" colspan="2" t-out="o.invoice_payment_term_id.name or ''"/>
+                    <td class="c wrap" t-out="o.invoice_payment_term_id.name or ''"/>
+                    <td class="c" t-out="o._ahps_fmt_date(o.invoice_date_due, '%d/%m/%Y')"/>
                     <td class="c" t-out="o._ahps_delivery_terms()"/>
                     <td class="c" t-out="o.ahps_port_loading or ''"/>
                     <td class="c" t-out="o.ahps_final_destination or (o.partner_shipping_id or o.partner_id).country_id.name or ''"/>

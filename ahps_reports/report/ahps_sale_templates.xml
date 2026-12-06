@@ -39,11 +39,16 @@
     <template id="report_saleorder_document">
         <t t-set="doc" t-value="doc.with_context(lang=doc.partner_id.lang)"/>
         <t t-set="o" t-value="doc"/>
-        <t t-set="is_proforma" t-value="env.context.get('proforma', False) or is_pro_forma"/>
+        <t t-set="is_shipping" t-value="env.context.get('ahps_shipping', False) or is_shipping"/>
+        <t t-set="is_proforma" t-value="env.context.get('proforma', False) or is_pro_forma or is_shipping"/>
         <t t-set="ahps_footer_logos" t-value="True"/>
         <t t-call="ahps_reports.ahps_layout">
             <t t-set="t" t-value="doc._ahps_report_totals()"/>
-            <t t-if="is_proforma">
+            <t t-if="is_shipping">
+                <t t-set="ahps_title">SHIPPING INVOICE</t>
+                <t t-set="ahps_number" t-value="doc.ahps_si_number or doc.name"/>
+            </t>
+            <t t-elif="is_proforma">
                 <t t-set="ahps_title">PROFORMA INVOICE</t>
                 <t t-set="ahps_number" t-value="doc.ahps_pfi_number or doc.name"/>
             </t>
@@ -70,9 +75,13 @@
                         <t t-call="ahps_reports.ahps_partner_block"/>
                     </td>
                     <td style="width: 42%;">
-                        <div class="ahps-h" t-out="'PROFORMA INVOICE DETAILS' if is_proforma else 'QUOTATION DETAILS'"/>
+                        <div class="ahps-h" t-out="'SHIPPING INVOICE DETAILS' if is_shipping else ('PROFORMA INVOICE DETAILS' if is_proforma else 'QUOTATION DETAILS')"/>
                         <table class="ahps-kv" style="width: 100%;">
-                            <t t-if="is_proforma">
+                            <t t-if="is_shipping">
+                                <tr><td class="k">SI Date:</td><td t-out="doc._ahps_fmt_date(doc.ahps_si_date or doc.date_order)"/></tr>
+                                <tr><td class="k">SI No.:</td><td t-out="doc.ahps_si_number or doc.name"/></tr>
+                            </t>
+                            <t t-elif="is_proforma">
                                 <tr><td class="k">PFI Date:</td><td t-out="doc._ahps_fmt_date(doc.ahps_pfi_date or doc.date_order)"/></tr>
                                 <tr><td class="k">PFI No.:</td><td t-out="doc.ahps_pfi_number or doc.name"/></tr>
                             </t>
@@ -154,7 +163,7 @@
                     </td>
                 </tr>
             </table>
-            <t t-set="ahps_doc_label" t-value="'proforma invoice' if is_proforma else 'quotation'"/>
+            <t t-set="ahps_doc_label" t-value="'shipping invoice' if is_shipping else ('proforma invoice' if is_proforma else 'quotation')"/>
             <t t-call="ahps_reports.ahps_doc_bottom"/>
             <!-- general Terms &amp; Conditions (Sales settings / quotation "Terms and conditions" field) -->
             <div t-if="not is_html_empty(doc.note)" style="margin-top: 18px; font-size: 9.5px; page-break-inside: avoid;">
@@ -182,7 +191,56 @@
 
     <!-- Odoo standard design (when "Use aHPS Document Design" is off): Odoo's layout with the
          information aHPS needs (contact person, aHPS columns, terms, bank details, signature) -->
+    <!-- Shipping Invoice: the PFI under another name and number (SI2026001) -->
+    <record id="action_report_shipping_invoice" model="ir.actions.report">
+        <field name="name">Shipping Invoice</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ahps_reports.report_saleorder_shipping</field>
+        <field name="print_report_name">'Shipping Invoice - %s' % (object.ahps_si_number or object.name)</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="ahps_reports.paperformat_ahps_a4"/>
+        <field name="group_ids" eval="[(4, ref('sale.group_proforma_sales'))]"/>
+    </record>
+
+    <template id="report_saleorder_shipping">
+        <t t-call="web.html_container">
+            <t t-set="docs" t-value="docs.with_context(proforma=True, ahps_shipping=True)"/>
+            <t t-set="is_pro_forma" t-value="True"/>
+            <t t-set="is_shipping" t-value="True"/>
+            <t t-foreach="docs" t-as="doc">
+                <t t-if="doc.company_id.ahps_use_document_design" t-call="ahps_reports.report_saleorder_document" t-lang="doc.partner_id.lang"/>
+                <t t-else="" t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+
     <template id="report_saleorder_document_ahps_bank" inherit_id="sale.report_saleorder_document">
+        <!-- title with the PFI / SI number -->
+        <xpath expr="//t[@t-set='layout_document_title']" position="after">
+            <t t-set="is_shipping" t-value="env.context.get('ahps_shipping', False) or is_shipping"/>
+            <t t-if="not doc.company_id.ahps_use_document_design and is_proforma">
+                <t t-set="layout_document_title">
+                    <span t-out="'Shipping Invoice ' if is_shipping else 'Pro Forma Invoice '"/>
+                    <span t-out="(doc.ahps_si_number if is_shipping else doc.ahps_pfi_number) or doc.name"/>
+                </t>
+            </t>
+        </xpath>
+        <!-- information row with the same details as the aHPS design -->
+        <xpath expr="//div[@id='informations']" position="attributes">
+            <attribute name="t-if">doc.company_id.ahps_use_document_design</attribute>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="after">
+            <t t-if="not doc.company_id.ahps_use_document_design">
+                <t t-if="is_shipping" t-set="ahps_info" t-value="[('SI No.', doc.ahps_si_number or doc.name), ('SI Date', doc._ahps_fmt_date(doc.ahps_si_date or doc.date_order)), ('Valid Until', doc._ahps_fmt_date(doc.validity_date)), ('Your PO', doc.client_order_ref)]"/>
+                <t t-elif="is_proforma" t-set="ahps_info" t-value="[('PFI No.', doc.ahps_pfi_number or doc.name), ('PFI Date', doc._ahps_fmt_date(doc.ahps_pfi_date or doc.date_order)), ('Valid Until', doc._ahps_fmt_date(doc.validity_date)), ('Your PO', doc.client_order_ref)]"/>
+                <t t-else="" t-set="ahps_info" t-value="[('Quote No.', doc.name), ('Date', doc._ahps_fmt_date(doc.date_order)), ('Valid Until', doc._ahps_fmt_date(doc.validity_date)), ('RFQ Ref.', doc.client_order_ref)]"/>
+                <div class="row mb-4" id="informations">
+                    <div t-foreach="[kv for kv in ahps_info if kv[1]]" t-as="kv" class="col"><strong t-out="kv[0]"/><div t-out="kv[1]"/></div>
+                </div>
+            </t>
+        </xpath>
         <!-- customer block: contact person and email -->
         <xpath expr="//t[@t-set='address']" position="inside">
             <t t-if="not doc.company_id.ahps_use_document_design">
@@ -252,6 +310,28 @@
             <attribute name="t-if">doc.company_id.ahps_use_document_design and not is_html_empty(doc.payment_term_id.note)</attribute>
         </xpath>
 
+        <!-- PFI / Shipping Invoice: the aHPS totals (ex-works, shipping, CPT) instead of Odoo's -->
+        <xpath expr="//div[@name='so_total_summary']" position="attributes">
+            <attribute name="t-if">doc.company_id.ahps_use_document_design or not is_proforma</attribute>
+        </xpath>
+        <xpath expr="//div[@name='so_total_summary']" position="before">
+            <t t-if="not doc.company_id.ahps_use_document_design and is_proforma">
+                <t t-set="ahps_t" t-value="doc._ahps_report_totals()"/>
+                <div class="row justify-content-end" name="ahps_pfi_totals" style="page-break-inside: avoid;">
+                    <div class="col-5">
+                        <table class="table table-sm table-borderless">
+                            <tr class="border-top"><td><strong>Total Ex-works<t t-if="doc.incoterm_location"> (<t t-out="doc.incoterm_location"/>)</t></strong></td><td class="text-end"><strong><t t-out="ahps_t['symbol']"/> <t t-out="ahps_t['exworks']"/></strong></td></tr>
+                            <tr><td>Shipping</td><td class="text-end"><t t-out="ahps_t['symbol']"/> <t t-out="ahps_t['shipping']"/></td></tr>
+                            <tr><td><strong>Total CPT</strong></td><td class="text-end"><strong><t t-out="ahps_t['symbol']"/> <t t-out="ahps_t['cpt']"/></strong></td></tr>
+                            <tr><td><t t-out="ahps_t['tax_label']"/> <t t-out="ahps_t['tax_rate']"/></td><td class="text-end"><t t-out="ahps_t['symbol']"/> <t t-out="ahps_t['tax_due']"/></td></tr>
+                            <tr><td>Others</td><td class="text-end"><t t-out="ahps_t['symbol']"/> <t t-out="ahps_t['others']"/></td></tr>
+                            <tr class="border-top border-dark"><td><strong>TOTAL Due</strong></td><td class="text-end"><strong><t t-out="ahps_t['symbol']"/> <t t-out="ahps_t['total']"/></strong></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+
         <!-- terms, bank details, contact line and the Managing Director's signature -->
         <xpath expr="//div[@name='so_total_summary']" position="after">
             <t t-set="ahps_co" t-value="doc.company_id.sudo()"/>
@@ -262,7 +342,8 @@
                     <div class="fw-bold">TERMS AND CONDITIONS:</div>
                     <table class="table-borderless" style="border: 0 none;">
                         <tr><td class="p-0 pe-4" style="border: 0 none;">Delivery Terms</td><td class="p-0" style="border: 0 none;" t-out="doc._ahps_delivery_terms()"/></tr>
-                        <tr t-if="doc.ahps_port_loading"><td class="p-0 pe-4" style="border: 0 none;">Port of Loading</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_loading"/></tr>
+                        <tr t-if="doc.ahps_port_loading or is_proforma"><td class="p-0 pe-4" style="border: 0 none;">Port of Loading</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_loading or 'N/A'"/></tr>
+                        <tr t-if="is_proforma"><td class="p-0 pe-4" style="border: 0 none;">Port of Destination</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_destination or 'N/A'"/></tr>
                         <tr><td class="p-0 pe-4" style="border: 0 none;">Lead Time</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_lead_time or 'N/A'"/></tr>
                         <tr><td class="p-0 pe-4" style="border: 0 none;">Packing Details</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_packing_details or 'N/A'"/></tr>
                         <tr><td class="p-0 pe-4" style="border: 0 none;">Gross Weight</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_gross_weight or 'N/A'"/></tr>
@@ -288,7 +369,7 @@
                             </table>
                         </t>
                         <div class="fw-bold mt-3">
-                            <div>In case you have any questions about this <t t-out="'proforma invoice' if env.context.get('proforma') else 'quotation'"/>,</div>
+                            <div>In case you have any questions about this <t t-out="'shipping invoice' if is_shipping else ('proforma invoice' if is_proforma else 'quotation')"/>,</div>
                             <div>please contact aHPS Ltd. / Tel. <t t-out="ahps_co.ahps_sales_phone or ahps_co.phone"/> / <t t-out="ahps_co.ahps_sales_email or ahps_co.email"/></div>
                             <div>Thank You For Your Business</div>
                         </div>

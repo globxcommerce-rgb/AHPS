@@ -1,6 +1,6 @@
 {
     "name": "aHPS Service Documents",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "summary": "Service Completion Form and Service Time Sheet on project tasks, sent for signature with Sign",
     "description": """
 Service documents for projects created from a sales order (project templates):
@@ -15,6 +15,8 @@ Service documents for projects created from a sales order (project templates):
   hours), client and service provider declarations and sign-off
 * When the Service Completion Form task is done (Done status or a closing stage), the users of the
   Service Completion Notification group get a to-do on the sales order to invoice the service
+* Both documents follow the company's "Use aHPS Document Design" switch: aHPS design or Odoo standard
+  design with the same contents
 * Preview either PDF, or upload it to Sign to place the signature fields and send it for signing;
   signature requests stay linked to the task
 """,

@@ -40,6 +40,9 @@ class SaleOrder(models.Model):
     )
     ahps_pfi_number = fields.Char(string="PFI No.", copy=False, readonly=True)
     ahps_pfi_date = fields.Date(string="PFI Date", copy=False)
+    ahps_si_number = fields.Char(string="Shipping Invoice No.", copy=False, readonly=True,
+                                 help="SI2026001, given the first time the Shipping Invoice is printed.")
+    ahps_si_date = fields.Date(string="Shipping Invoice Date", copy=False)
     ahps_lead_time = fields.Char(string="Lead Time", help="e.g. 2-3 weeks after order confirmation")
     ahps_port_loading = fields.Char(string="Port of Loading")
     ahps_port_destination = fields.Char(string="Port of Destination")
@@ -526,6 +529,13 @@ class SaleOrder(models.Model):
                 "ahps_pfi_date": order.ahps_pfi_date or fields.Date.context_today(order),
             })
 
+    def _ahps_ensure_si_number(self):
+        for order in self.filtered(lambda o: not o.ahps_si_number):
+            order.sudo().write({
+                "ahps_si_number": self.env["ir.sequence"].next_by_code("ahps.si"),
+                "ahps_si_date": order.ahps_si_date or fields.Date.context_today(order),
+            })
+
     def _prepare_invoice(self):
         vals = super()._prepare_invoice()
         vals.update({
@@ -601,6 +611,9 @@ class SaleOrder(models.Model):
 
     def action_ahps_preview_pfi(self):
         return self._ahps_preview_pdf("sale.report_saleorder_pro_forma")
+
+    def action_ahps_preview_shipping_invoice(self):
+        return self._ahps_preview_pdf("ahps_reports.report_saleorder_shipping")
 
 
 class SaleOrderLine(models.Model):

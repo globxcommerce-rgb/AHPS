@@ -141,6 +141,7 @@
                         <div style="font-weight: bold;" t-out="supplier.name"/>
                         <div t-if="supplier_attn">Att.: <t t-out="supplier_attn.name"/></div>
                         <div t-foreach="o._ahps_address_lines(supplier)" t-as="l" t-out="l"/>
+                        <div t-if="supplier.ahps_supplier_number or supplier.ref">Supplier ID: <t t-out="supplier.ahps_supplier_number or supplier.ref"/></div>
                         <div>&amp;nbsp;</div>
                         <div t-if="supplier_attn.phone or supplier.phone">Phone: <t t-out="supplier_attn.phone or supplier.phone"/></div>
                         <div t-if="supplier_attn.email or supplier.email">Email: &amp;nbsp;<t t-out="supplier_attn.email or supplier.email"/></div>
