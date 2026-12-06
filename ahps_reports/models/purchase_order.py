@@ -47,7 +47,7 @@ class PurchaseOrder(models.Model):
         )[:1]
         return seller.product_code or line.product_id.default_code or ""
 
-    _AHPS_PO_ROWS = 52
+    _AHPS_PO_ROWS = 48
     _AHPS_RFQ_ROWS = 48
 
     def _ahps_report_rows(self, min_rows=40, spacer=True):

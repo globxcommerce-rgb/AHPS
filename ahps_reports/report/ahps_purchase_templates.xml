@@ -95,11 +95,13 @@
                     </td>
                 </tr>
             </table>
-            <div style="font-size: 10px; margin-top: 16px;">
-                In case of any questions about this purchase order, please contact<br/>
-                <span class="ahps-link" t-out="company.ahps_operations_contact or ''"/>
+            <div style="page-break-inside: avoid;">
+                <div style="font-size: 10px; margin-top: 16px;">
+                    In case of any questions about this purchase order, please contact<br/>
+                    <span class="ahps-link" t-out="company.ahps_operations_contact or ''"/>
+                </div>
+                <div class="ahps-thanks" style="margin-top: 14px; font-size: 10px;">Thank You For Your Business</div>
             </div>
-            <div class="ahps-thanks" style="margin-top: 14px; font-size: 10px;">Thank You For Your Business</div>
         </t>
     </template>
 

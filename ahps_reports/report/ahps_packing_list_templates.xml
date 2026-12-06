@@ -99,6 +99,7 @@
             <t t-call="ahps_reports.ahps_std_contact_lines"/>
         </t>
         <t t-set="layout_document_title">
+            <t t-call="ahps_reports.ahps_std_badge"/>
             <span>Packing List </span><span t-out="o._ahps_packing_list_number()"/>
         </t>
         <t t-call="web.external_layout">

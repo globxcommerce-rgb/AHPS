@@ -67,7 +67,7 @@
     <template id="report_service_completion">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
-                <t t-if="o.company_id.ahps_use_document_design" t-call="ahps_service.report_service_completion_document" t-lang="o._ahps_customer()[0].lang"/>
+                <t t-if="(o.company_id or env.company).ahps_use_document_design" t-call="ahps_service.report_service_completion_document" t-lang="o._ahps_customer()[0].lang"/>
                 <t t-else="" t-call="ahps_service.report_service_completion_standard" t-lang="o._ahps_customer()[0].lang"/>
             </t>
         </t>
@@ -143,7 +143,7 @@
     <template id="report_service_timesheet">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
-                <t t-if="o.company_id.ahps_use_document_design" t-call="ahps_service.report_service_timesheet_document" t-lang="o._ahps_customer()[0].lang"/>
+                <t t-if="(o.company_id or env.company).ahps_use_document_design" t-call="ahps_service.report_service_timesheet_document" t-lang="o._ahps_customer()[0].lang"/>
                 <t t-else="" t-call="ahps_service.report_service_timesheet_standard" t-lang="o._ahps_customer()[0].lang"/>
             </t>
         </t>
@@ -244,8 +244,7 @@
     <template id="ahps_service_std_address">
         <div class="mb-0 fw-bold" t-out="cust.name"/>
         <div t-foreach="o._ahps_address_lines(cust)" t-as="addr_line" class="mb-0" t-out="addr_line"/>
-        <div t-if="cust.ahps_customer_number" class="mb-0">Customer ID: <t t-out="cust.ahps_customer_number"/></div>
-        <div t-if="contact" class="mb-0">Attn: <t t-out="contact.name"/></div>
+        <div t-if="contact" class="mb-0">Contact Person: <t t-out="contact.name"/></div>
         <div t-if="contact.phone or cust.phone" class="mb-0">Phone: <t t-out="contact.phone or cust.phone"/></div>
         <div t-if="contact.email or cust.email" class="mb-0">Email: <t t-out="contact.email or cust.email"/></div>
     </template>
@@ -266,7 +265,8 @@
         <t t-set="contact" t-value="customer[1]"/>
         <t t-set="dates" t-value="o._ahps_service_dates()"/>
         <t t-set="address"><t t-call="ahps_service.ahps_service_std_address"/></t>
-        <t t-set="layout_document_title"><span>Service Completion Form</span></t>
+        <t t-set="ahps_badge_always" t-value="True"/>
+        <t t-set="layout_document_title"><t t-call="ahps_reports.ahps_std_badge"/><span>Service Completion Form</span></t>
         <t t-call="web.external_layout">
             <div class="page">
                 <t t-set="ahps_info" t-value="[kv for kv in [('PO Number', order.client_order_ref), ('Order', order.name), ('Service Start', o._ahps_fmt_date(dates[0])), ('Service End', o._ahps_fmt_date(dates[1]))] if kv[1]]"/>
@@ -305,7 +305,7 @@
                         <t t-call="ahps_service.ahps_service_std_signoff"/>
                     </div>
                 </div>
-                <t t-set="ahps_co" t-value="o.company_id.sudo()"/>
+                <t t-set="ahps_co" t-value="(o.company_id or env.company).sudo()"/>
                 <t t-call="ahps_reports.ahps_std_partner_logos"/>
             </div>
         </t>
@@ -319,7 +319,8 @@
         <t t-set="lines" t-value="o._ahps_timesheets()"/>
         <t t-set="dates" t-value="o._ahps_service_dates()"/>
         <t t-set="address"><t t-call="ahps_service.ahps_service_std_address"/></t>
-        <t t-set="layout_document_title"><span>Service Time Sheet </span><span t-out="o.ahps_service_ref or ''"/></t>
+        <t t-set="ahps_badge_always" t-value="True"/>
+        <t t-set="layout_document_title"><t t-call="ahps_reports.ahps_std_badge"/><span>Service Time Sheet </span><span t-out="o.ahps_service_ref or ''"/></t>
         <t t-call="web.external_layout">
             <div class="page">
                 <t t-set="ahps_info" t-value="[kv for kv in [('AHPS Ref. No.', o.ahps_service_ref), ('Job Number', order.client_order_ref or order.name), ('Service Start', o._ahps_fmt_date(dates[0])), ('Service End', o._ahps_fmt_date(dates[1]))] if kv[1]]"/>
@@ -378,7 +379,7 @@
                         <t t-call="ahps_service.ahps_service_std_signoff"/>
                     </div>
                 </div>
-                <t t-set="ahps_co" t-value="o.company_id.sudo()"/>
+                <t t-set="ahps_co" t-value="(o.company_id or env.company).sudo()"/>
                 <t t-call="ahps_reports.ahps_std_partner_logos"/>
             </div>
         </t>

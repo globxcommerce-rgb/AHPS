@@ -338,21 +338,21 @@
             <t t-if="not ahps_co.ahps_use_document_design">
                 <t t-set="ahps_banks" t-value="ahps_co._ahps_bank_accounts()"/>
                 <t t-set="ahps_sig" t-value="doc._ahps_signature_data()"/>
-                <div class="mt-3" name="ahps_terms" style="page-break-inside: avoid;">
-                    <div class="fw-bold">TERMS AND CONDITIONS:</div>
-                    <table class="table-borderless" style="border: 0 none;">
-                        <tr><td class="p-0 pe-4" style="border: 0 none;">Delivery Terms</td><td class="p-0" style="border: 0 none;" t-out="doc._ahps_delivery_terms()"/></tr>
-                        <tr t-if="doc.ahps_port_loading or is_proforma"><td class="p-0 pe-4" style="border: 0 none;">Port of Loading</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_loading or 'N/A'"/></tr>
-                        <tr t-if="is_proforma"><td class="p-0 pe-4" style="border: 0 none;">Port of Destination</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_destination or 'N/A'"/></tr>
-                        <tr><td class="p-0 pe-4" style="border: 0 none;">Lead Time</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_lead_time or 'N/A'"/></tr>
-                        <tr><td class="p-0 pe-4" style="border: 0 none;">Packing Details</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_packing_details or 'N/A'"/></tr>
-                        <tr><td class="p-0 pe-4" style="border: 0 none;">Gross Weight</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_gross_weight or 'N/A'"/></tr>
-                        <tr><td class="p-0 pe-4" style="border: 0 none;">Payment Terms</td><td class="p-0" style="border: 0 none;" t-out="doc.payment_term_id.name or 'N/A'"/></tr>
-                        <tr t-if="ahps_co.ahps_handling_charges"><td class="p-0 pe-4" style="border: 0 none;">Handling Charges</td><td class="p-0" style="border: 0 none;" t-out="ahps_co.ahps_handling_charges"/></tr>
-                    </table>
-                </div>
-                <div class="row mt-3" name="ahps_bank_details" style="page-break-inside: avoid;">
-                    <div class="col-7">
+                <div class="row mt-3" name="ahps_terms" style="page-break-inside: avoid; font-size: 0.9em;">
+                    <div class="col-6 pe-3">
+                        <div class="fw-bold">TERMS AND CONDITIONS:</div>
+                        <table class="table-borderless" style="border: 0 none;">
+                            <tr><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Delivery Terms</td><td class="p-0" style="border: 0 none;" t-out="doc._ahps_delivery_terms()"/></tr>
+                            <tr t-if="doc.ahps_port_loading or is_proforma"><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Port of Loading</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_loading or 'N/A'"/></tr>
+                            <tr t-if="is_proforma"><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Port of Destination</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_port_destination or 'N/A'"/></tr>
+                            <tr><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Lead Time</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_lead_time or 'N/A'"/></tr>
+                            <tr><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Packing Details</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_packing_details or 'N/A'"/></tr>
+                            <tr><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Gross Weight</td><td class="p-0" style="border: 0 none;" t-out="doc.ahps_gross_weight or 'N/A'"/></tr>
+                            <tr><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Payment Terms</td><td class="p-0" style="border: 0 none;" t-out="doc.payment_term_id.name or 'N/A'"/></tr>
+                            <tr t-if="ahps_co.ahps_handling_charges"><td class="p-0 pe-3" style="border: 0 none; white-space: nowrap; vertical-align: top;">Handling Charges</td><td class="p-0" style="border: 0 none;" t-out="ahps_co.ahps_handling_charges"/></tr>
+                        </table>
+                    </div>
+                    <div class="col-6" name="ahps_bank_details">
                         <t t-if="ahps_banks">
                             <div class="fw-bold">BANK PAYMENT DETAILS:</div>
                             <div t-out="ahps_banks[0].bank_name"/>
@@ -368,13 +368,16 @@
                                 </tr>
                             </table>
                         </t>
-                        <div class="fw-bold mt-3">
+                        <div class="fw-bold mt-2">
                             <div>In case you have any questions about this <t t-out="'shipping invoice' if is_shipping else ('proforma invoice' if is_proforma else 'quotation')"/>,</div>
                             <div>please contact aHPS Ltd. / Tel. <t t-out="ahps_co.ahps_sales_phone or ahps_co.phone"/> / <t t-out="ahps_co.ahps_sales_email or ahps_co.email"/></div>
                             <div>Thank You For Your Business</div>
                         </div>
                     </div>
-                    <div t-if="ahps_sig" class="col-5 text-center" name="ahps_signature">
+                </div>
+                <div t-if="ahps_sig" class="row" style="page-break-inside: avoid;">
+                    <div class="col-7"/>
+                    <div class="col-5 text-center" name="ahps_signature">
                         <div>For <t t-out="ahps_co.name"/></div>
                         <div style="position: relative; height: 95px;">
                             <img t-att-src="image_data_uri(ahps_sig['signature'])" style="height: 55px; max-width: 180px; margin-top: 25px;"/>

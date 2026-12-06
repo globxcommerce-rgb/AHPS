@@ -25,6 +25,7 @@
             <div t-out="ship" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
         </t>
         <t t-set="layout_document_title">
+            <t t-call="ahps_reports.ahps_std_badge"/>
             <span t-if="o.move_type == 'out_refund'">Credit Note </span>
             <span t-elif="o.state == 'draft'">Draft Invoice </span>
             <span t-else="">Invoice </span>
@@ -134,22 +135,26 @@
         <t t-set="inv_att" t-value="ahps_co.ahps_po_invoice_contact_id"/>
         <t t-set="ship" t-value="o.dest_address_id or (o.picking_type_id.warehouse_id.partner_id if 'picking_type_id' in o._fields else False) or ahps_co.partner_id"/>
         <t t-set="ship_att" t-value="o.dest_address_id and o._ahps_attention(o.dest_address_id) or o.user_id.partner_id"/>
-        <t t-set="address"><t t-call="ahps_reports.ahps_std_po_address"/></t>
-        <t t-set="information_block">
-            <div class="row">
-                <div class="col-6 pe-1">
+        <!-- Invoice Address | Shipping Address | Supplier in three equal columns -->
+        <t t-set="customized_address_layout">
+            <div class="row mb-4" name="ahps_po_addresses">
+                <div class="col-4 pe-3">
                     <strong>Invoice Address</strong>
                     <div t-out="ahps_co.name"/>
                     <div t-out="', '.join(o._ahps_address_lines(ahps_co.partner_id))"/>
                     <div t-if="inv_att">Attn: <t t-out="inv_att.name"/><t t-if="inv_att.phone">, <t t-out="inv_att.phone"/></t></div>
                     <div t-if="ahps_co.ahps_finance_email or inv_att.email" t-out="ahps_co.ahps_finance_email or inv_att.email"/>
                 </div>
-                <div class="col-6 ps-1">
+                <div class="col-4 pe-3">
                     <strong>Shipping Address</strong>
                     <div t-out="ship.commercial_partner_id.name"/>
                     <div t-out="', '.join(o._ahps_address_lines(ship))"/>
                     <div t-if="ship_att">Attn: <t t-out="ship_att.name"/><t t-if="ship_att.phone">, <t t-out="ship_att.phone"/></t></div>
                     <div t-if="ship_att.email" t-out="ship_att.email"/>
+                </div>
+                <div class="col-4">
+                    <strong>Supplier</strong>
+                    <t t-call="ahps_reports.ahps_std_po_address"/>
                 </div>
             </div>
         </t>

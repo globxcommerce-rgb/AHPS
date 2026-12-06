@@ -181,6 +181,16 @@
     </template>
 
     <!-- partner logos at the end of the document, when "Print Partner Logos" is ticked -->
+    <!-- ISO/IEC 17025 badge at the right of the document title (Odoo standard design), as on the
+         aHPS design: invoices / packing list / delivery note follow the company setting, the service
+         documents always show it (ahps_badge_always) -->
+    <template id="ahps_std_badge">
+        <t t-set="std_badge_co" t-value="(ahps_co or o.company_id or env.company).sudo()"/>
+        <t t-set="std_badge" t-value="std_badge_co._ahps_document_logos('accreditation')[:1] if (ahps_badge_always or std_badge_co.ahps_show_accreditation) else False"/>
+        <img t-if="std_badge" t-att-src="image_data_uri(std_badge.image)" t-att-alt="std_badge.name"
+             style="float: right; height: 58px; max-width: 110px; margin-left: 10px;"/>
+    </template>
+
     <template id="ahps_std_partner_logos">
         <t t-set="std_logos" t-value="ahps_co._ahps_document_logos('footer') if ahps_co.ahps_show_footer_logos else False"/>
         <div t-if="std_logos" class="text-center mt-2 pt-1" style="border-top: 1px solid #999; page-break-inside: avoid;">

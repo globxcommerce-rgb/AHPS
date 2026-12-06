@@ -111,7 +111,7 @@
             <t t-call="ahps_reports.ahps_std_contact_lines"/>
         </t>
         <t t-set="information_block"><t t-call="ahps_reports.ahps_std_bank_block"/></t>
-        <t t-set="layout_document_title"><span>Delivery Note </span><span t-out="o._ahps_delivery_note_number()"/></t>
+        <t t-set="layout_document_title"><t t-call="ahps_reports.ahps_std_badge"/><span>Delivery Note </span><span t-out="o._ahps_delivery_note_number()"/></t>
         <t t-call="web.external_layout">
             <div class="page">
                 <t t-set="ahps_info" t-value="[kv for kv in [('Your Order Number', (so.client_order_ref if so else '') or (inv.ref if inv else '')), ('Our Invoice Number', inv.name if inv else ''), ('Our VAT Number', ahps_co.vat), ('Our Contact Person', o._ahps_contact_person().name), ('Delivery Date', o._ahps_fmt_date(o.date_done or o.scheduled_date, '%d/%m/%Y')), ('Incoterms', o._ahps_delivery_terms()), ('Gross Weight', pk['gross'])] if kv[1]]"/>
