@@ -201,6 +201,22 @@ class SaleOrder(models.Model):
                 line.price_unit = price
             order.update(fx)
 
+    def _ahps_is_fx_pricelist(self, pricelist):
+        """True for the base (EUR) price list and the per-currency lists derived from it."""
+        base = self._ahps_base_pricelist()
+        return bool(base and pricelist and (pricelist == base or pricelist.ahps_source_pricelist_id == base))
+
+    def _onchange_pricelist_id_recompute_prices(self):
+        """A quote currency switch moves between the base list and its derived lists, and
+        `_onchange_ahps_currency_id` has already converted the current line prices (manual ones
+        included). Odoo would then reset every line to the price list price and clear the
+        discounts: skip that here. Any other price list change keeps the standard behaviour, and
+        "Update Prices" still re-prices the lines from the price list on demand."""
+        old = self._origin.pricelist_id  # empty on a quote that was never saved
+        if self._ahps_is_fx_pricelist(self.pricelist_id) and (not old or self._ahps_is_fx_pricelist(old)):
+            return
+        return super()._onchange_pricelist_id_recompute_prices()
+
     @api.onchange("ahps_fx_rate")
     def _onchange_ahps_fx_rate(self):
         for order in self:
