@@ -8,9 +8,10 @@ Custom modules for Advanced Helios Process Solutions Ltd (aHPS), implemented by 
 | `ahps_reports` | aHPS document layouts: Quotation (instruments / spare parts / service), Pro Forma Invoice, Customer Invoice / Credit Note, Request for Quotation, Purchase Order. Partner logos as uploadable records, quotation currency switch (EUR base price list → USD / KES), MD approval and signature |
 | `ahps_sales` | FRD sales controls: top-up margin, quotation versions, hard blocks (expired pricing, deposit, credit limit, overdue), expiry reminders, customer PO, invoice check, supplier per quotation, price change requests |
 | `ahps_service` | Service documents on project tasks: tick the *Service Completion Form* and *Service Time Sheet* (travel & execution) tasks on the project template; the completion form reads the customer, PO and instrument list (note under the service line) from the sales order, the time sheet lists the task's timesheets; both can be previewed or uploaded to Sign for signing |
+| `internal_transfer` | Internal transfers between bank and cash journals on the payment form: tick *Internal Transfer*, pick the destination journal, and posting creates the paired payment there; both legs use the Liquidity Transfer Account |
 | `ahps_cashflow` | Cash projection (bank balances, receivables, payables, editable manual figures) by week or month, with chart, scenarios and actuals |
 
-`ahps_reports` depends on `ahps_kyc` (the customer ID is printed on quotations and PFIs); `ahps_sales` depends on `ahps_reports`. `ahps_cashflow` only needs Accounting. `ahps_service` depends on `ahps_reports`, `sale_timesheet` and `sign`.
+`ahps_reports` depends on `ahps_kyc` (the customer ID is printed on quotations and PFIs); `ahps_sales` depends on `ahps_reports`. `ahps_cashflow` only needs Accounting. `ahps_service` depends on `ahps_reports`, `sale_timesheet` and `sign`. `internal_transfer` only needs Accounting.
 
 ## Install on staging
 
