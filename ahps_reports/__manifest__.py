@@ -1,6 +1,6 @@
 {
     "name": "aHPS Document Templates",
-    "version": "20.0.1.7.2",
+    "version": "20.0.1.8.0",
     "summary": "aHPS layouts for Quotation, Pro Forma Invoice, Invoice, RFQ and Purchase Order",
     "description": """
 Prints the aHPS business documents in the client's own formats:
@@ -10,7 +10,7 @@ Prints the aHPS business documents in the client's own formats:
 * Customer Invoice / Credit Note
 * Request for Quotation
 * Purchase Order
-* Packing List (from the invoice) and Delivery Note (from the delivery)
+* Packing List (from the sales order, with the Shipping Invoice) and Delivery Note (from the delivery)
 
 Adds the fields these documents need (lead time, ports, packing details, gross
 weight, HS code, country of origin, charge type, end user on RFQs) and an

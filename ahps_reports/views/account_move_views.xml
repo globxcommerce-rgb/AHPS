@@ -9,23 +9,10 @@
                 <button name="action_ahps_preview_invoice" type="object" string="Preview" icon="fa-eye"
                         invisible="move_type not in ('out_invoice', 'out_refund') or state == 'cancel'"
                         help="Open the invoice PDF in a new tab without downloading it."/>
-                <button name="action_ahps_preview_packing_list" type="object" string="Preview Packing List" icon="fa-eye"
-                        invisible="move_type != 'out_invoice' or state == 'cancel'"
-                        help="Open the packing list PDF in a new tab without downloading it."/>
             </xpath>
             <xpath expr="//group[@name='accounting_info_group']/field[@name='incoterm_location']" position="after">
                 <field name="ahps_port_loading" invisible="move_type not in ('out_invoice', 'out_refund')"/>
                 <field name="ahps_final_destination" invisible="move_type not in ('out_invoice', 'out_refund')"/>
-            </xpath>
-            <xpath expr="//group[@name='accounting_info_group']" position="after">
-                <group name="ahps_packing" string="Packing List" invisible="move_type != 'out_invoice'">
-                    <field name="ahps_packing_details" placeholder="e.g. Cardboard Box&#10;Dim: 43 x 35 x 32 CM"/>
-                    <field name="ahps_gross_weight" placeholder="e.g. 6.4 KG"/>
-                </group>
-            </xpath>
-            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='discount']" position="after">
-                <field name="ahps_net_weight" optional="show" width="90px"
-                       column_invisible="parent.move_type != 'out_invoice'" placeholder="e.g. 4.455 KG"/>
             </xpath>
         </field>
     </record>

@@ -25,13 +25,11 @@ class StockPicking(models.Model):
         return self.name
 
     def _ahps_packing_info(self):
-        """Packing details and gross weight: from the invoice, else from the sales order."""
+        """Packing details and gross weight, from the sales order (where the packing list is printed)."""
         self.ensure_one()
-        inv = self._ahps_invoice()
         so = self.sale_id
-        details = (inv.ahps_packing_details if inv else False) or (so.ahps_packing_details if so else False) or ""
-        gross = (inv.ahps_gross_weight if inv else False) or (so.ahps_gross_weight if so else False) or ""
-        return {"details": details, "gross": gross}
+        return {"details": (so.ahps_packing_details if so else "") or "",
+                "gross": (so.ahps_gross_weight if so else "") or ""}
 
     def _ahps_delivery_terms(self):
         self.ensure_one()
@@ -48,12 +46,6 @@ class StockPicking(models.Model):
     def _ahps_delivery_rows(self, min_rows=0):
         """POS / QTY / Art No. / description / net weight of each delivered product."""
         self.ensure_one()
-        inv = self._ahps_invoice()
-        weights = {}
-        for line in inv.invoice_line_ids if inv else []:
-            for sol in line.sale_line_ids:
-                if line.ahps_net_weight:
-                    weights[sol.id] = line.ahps_net_weight
         moves = self.move_ids.filtered(lambda m: m.state != "cancel")
         moves = moves.sorted(lambda m: (m.sale_line_id.sequence if m.sale_line_id else 0, m.id))
         done = self.state == "done"
@@ -69,7 +61,7 @@ class StockPicking(models.Model):
                 "qty": self._ahps_fmt_qty(move.quantity if done or move.quantity else move.product_uom_qty),
                 "code": product.default_code or "",
                 "desc": desc[0],
-                "weight": weights.get(move.sale_line_id.id, "") if move.sale_line_id else "",
+                "weight": (move.sale_line_id.ahps_net_weight or "") if move.sale_line_id else "",
                 "style": "product",
             })
             for extra in desc[1:]:

@@ -38,7 +38,7 @@ class IrActionsReport(models.Model):
         report = self._get_report(report_ref)
         if report.report_name == "sale.report_saleorder_pro_forma" and res_ids:
             self.env["sale.order"].browse(res_ids)._ahps_ensure_pfi_number()
-        if report.report_name == "ahps_reports.report_saleorder_shipping" and res_ids:
+        if report.report_name in ("ahps_reports.report_saleorder_shipping", "ahps_reports.report_packing_list") and res_ids:
             self.env["sale.order"].browse(res_ids).exists()._ahps_ensure_si_number()
         if report.report_name in QUOTATION_REPORTS and res_ids:
             # printed or previewed: the quotation may now be sent by email (rendering for the email itself

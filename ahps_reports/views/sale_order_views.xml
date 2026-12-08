@@ -47,6 +47,8 @@
                         help="Open the pro forma invoice PDF in a new tab without downloading it."/>
                 <button name="action_ahps_preview_shipping_invoice" type="object" string="Preview Shipping Invoice" icon="fa-eye"
                         help="Open the shipping invoice PDF in a new tab without downloading it."/>
+                <button name="action_ahps_preview_packing_list" type="object" string="Preview Packing List" icon="fa-eye"
+                        help="Open the packing list PDF in a new tab without downloading it."/>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="before">
                 <div class="alert alert-warning mb-2" role="alert" invisible="ahps_approval_state != 'to_approve'">
@@ -65,11 +67,14 @@
                     <field name="ahps_purchase_order_count" widget="statinfo" string="Supplier POs"/>
                 </button>
             </xpath>
+            <xpath expr="//field[@name='order_line']/list/column[@name='price_unit']" position="before">
+                <field name="ahps_net_weight" optional="hide" width="90px" placeholder="e.g. 4.455 KG"/>
+            </xpath>
             <xpath expr="//group[@name='sale_shipping']" position="inside">
                 <field name="ahps_lead_time" placeholder="e.g. 2-3 weeks after order confirmation"/>
                 <field name="ahps_port_loading"/>
                 <field name="ahps_port_destination"/>
-                <field name="ahps_packing_details" placeholder="e.g. 43 x 35 x 32 cm"/>
+                <field name="ahps_packing_details" placeholder="e.g. Cardboard Box&#10;Dim: 43 x 35 x 32 CM"/>
                 <field name="ahps_gross_weight" placeholder="e.g. Approx. 8.0 Kg"/>
             </xpath>
             <xpath expr="//group[@name='sale_shipping']" position="after">

@@ -2,11 +2,11 @@
 <odoo>
     <record id="action_report_packing_list" model="ir.actions.report">
         <field name="name">Packing List</field>
-        <field name="model">account.move</field>
+        <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">ahps_reports.report_packing_list</field>
         <field name="print_report_name">'Packing List - %s' % (object._ahps_packing_list_number() or object.name)</field>
-        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
         <field name="paperformat_id" ref="ahps_reports.paperformat_ahps_a4"/>
     </record>
@@ -25,7 +25,7 @@
         <t t-set="o" t-value="o.with_context(lang=lang)"/>
         <t t-set="ahps_footer_logos" t-value="True"/>
         <t t-call="ahps_reports.ahps_layout">
-            <t t-set="so" t-value="o._ahps_sale_orders()[:1]"/>
+            <t t-set="inv" t-value="o._ahps_posted_invoice()"/>
             <t t-set="ahps_title">PACKING LIST</t>
             <t t-set="ahps_number" t-value="o._ahps_packing_list_number()"/>
             <t t-set="ahps_right" t-value="'ahps_reports.ahps_invoice_company_box'"/>
@@ -42,11 +42,12 @@
                             <t t-set="pl_attn" t-value="o._ahps_attention(ahps_partner)"/>
                             <div style="font-weight: bold; text-decoration: underline;">DELIVERY DETAILS</div>
                             <table class="ahps-kv" style="margin-left: -3px;">
-                                <tr><td style="padding-left: 0; white-space: nowrap;">Your Order Number</td><td>:<t t-out="o.ref or (so.client_order_ref if so else '') or ''"/></td></tr>
+                                <tr><td style="padding-left: 0; white-space: nowrap;">Your Order Number</td><td>:<t t-out="o.client_order_ref or ''"/></td></tr>
                                 <tr><td style="padding-left: 0; white-space: nowrap;">Your Phone Number</td><td>:<t t-out="pl_attn.phone or ahps_partner.commercial_partner_id.phone or ''"/></td></tr>
-                                <tr><td style="padding-left: 0; white-space: nowrap;">Our Invoice Number</td><td>:<t t-out="o.name if o.name and o.name != '/' else ''"/></td></tr>
-                                <tr><td style="padding-left: 0;">Date</td><td>:<t t-out="o._ahps_fmt_date(o.invoice_date, '%d/%m/%Y')"/></td></tr>
-                                <tr><td style="padding-left: 0; white-space: nowrap;">Our Contact Person</td><td>:<t t-out="o.invoice_user_id.name or ''"/></td></tr>
+                                <tr><td style="padding-left: 0; white-space: nowrap;">Shipping Invoice No.</td><td>:<t t-out="o.ahps_si_number or ''"/></td></tr>
+                                <tr t-if="inv"><td style="padding-left: 0; white-space: nowrap;">Our Invoice Number</td><td>:<t t-out="inv.name"/></td></tr>
+                                <tr><td style="padding-left: 0;">Date</td><td>:<t t-out="o._ahps_fmt_date(o.ahps_si_date or o.date_order, '%d/%m/%Y')"/></td></tr>
+                                <tr><td style="padding-left: 0; white-space: nowrap;">Our Contact Person</td><td>:<t t-out="o.user_id.name or ''"/></td></tr>
                                 <tr><td style="padding-left: 0;">Incoterms</td><td>: <t t-out="o._ahps_delivery_terms()"/></td></tr>
                                 <tr><td style="padding-left: 0;">Gross Weight</td><td>:<t t-out="o.ahps_gross_weight or ''"/></td></tr>
                             </table>
@@ -90,7 +91,7 @@
     <template id="report_packing_list_standard">
         <t t-set="o" t-value="o.with_context(lang=lang)"/>
         <t t-set="ahps_co" t-value="o.company_id.sudo()"/>
-        <t t-set="so" t-value="o._ahps_sale_orders()[:1]"/>
+        <t t-set="inv" t-value="o._ahps_posted_invoice()"/>
         <t t-set="ahps_partner" t-value="o.partner_shipping_id or o.partner_id"/>
         <t t-set="address">
             <div class="mb-0" t-field="ahps_partner.commercial_partner_id"
@@ -104,13 +105,10 @@
         </t>
         <t t-call="web.external_layout">
             <div class="page">
-                <div class="row mb-3" id="informations">
-                    <div class="col"><strong>Your Order Number</strong><div t-out="o.ref or (so.client_order_ref if so else '') or ''"/></div>
-                    <div class="col"><strong>Our Invoice Number</strong><div t-out="o.name if o.name and o.name != '/' else ''"/></div>
-                    <div class="col"><strong>Date</strong><div t-field="o.invoice_date"/></div>
-                    <div class="col"><strong>Our Contact Person</strong><div t-out="o.invoice_user_id.name or ''"/></div>
-                    <div class="col"><strong>Incoterms</strong><div t-out="o._ahps_delivery_terms()"/></div>
-                    <div class="col"><strong>Gross Weight</strong><div t-out="o.ahps_gross_weight or ''"/></div>
+                <t t-set="ahps_info" t-value="[kv for kv in [('Your Order Number', o.client_order_ref), ('Shipping Invoice No.', o.ahps_si_number), ('Our Invoice Number', inv.name if inv else ''), ('Date', o._ahps_fmt_date(o.ahps_si_date or o.date_order, '%d/%m/%Y')), ('Our Contact Person', o.user_id.name), ('Incoterms', o._ahps_delivery_terms()), ('Gross Weight', o.ahps_gross_weight)] if kv[1]]"/>
+                <div t-foreach="[ahps_info[n:n + 5] for n in range(0, len(ahps_info), 5)]" t-as="chunk" class="row mb-2" id="informations">
+                    <div t-foreach="chunk" t-as="kv" class="col"><strong t-out="kv[0]"/><div t-out="kv[1]"/></div>
+                    <div t-foreach="range(5 - len(chunk))" t-as="pad" class="col" style="border-right: 0 none !important;"/>
                 </div>
                 <div t-if="o.ahps_packing_details" class="mb-2">
                     <div t-foreach="o.ahps_packing_details.split('\n')" t-as="pl_line" t-out="pl_line"/>

@@ -46,7 +46,9 @@ class SaleOrder(models.Model):
     ahps_lead_time = fields.Char(string="Lead Time", help="e.g. 2-3 weeks after order confirmation")
     ahps_port_loading = fields.Char(string="Port of Loading")
     ahps_port_destination = fields.Char(string="Port of Destination")
-    ahps_packing_details = fields.Char(string="Packing Details", help="e.g. 43 x 35 x 32 cm")
+    ahps_packing_details = fields.Text(
+        string="Packing Details",
+        help="Printed on the quotation terms and the packing list, e.g. 'Cardboard Box' and 'Dim: 43 x 35 x 32 CM'.")
     ahps_gross_weight = fields.Char(string="Gross Weight", help="e.g. Approx. 8.0 Kg")
     ahps_purchase_order_ids = fields.One2many(
         "purchase.order", "ahps_sale_order_id", string="Linked Purchase Orders",
@@ -557,8 +559,6 @@ class SaleOrder(models.Model):
         vals.update({
             "ahps_port_loading": self.ahps_port_loading,
             "ahps_final_destination": self.ahps_port_destination or self.partner_shipping_id.country_id.name,
-            "ahps_packing_details": self.ahps_packing_details,
-            "ahps_gross_weight": self.ahps_gross_weight,
         })
         return vals
 
@@ -631,9 +631,41 @@ class SaleOrder(models.Model):
     def action_ahps_preview_shipping_invoice(self):
         return self._ahps_preview_pdf("ahps_reports.report_saleorder_shipping")
 
+    # ---- packing list (printed with the shipping invoice, before any invoice exists) ----
+    _AHPS_PACKING_ROWS = 40
+
+    def _ahps_packing_list_number(self):
+        """PL2026001 for shipping invoice SI2026001: the two documents travel together."""
+        self.ensure_one()
+        si = self.ahps_si_number or ""
+        if si.upper().startswith("SI"):
+            return "PL" + si[2:]
+        return "PL " + self.name
+
+    def _ahps_packing_rows(self, min_rows=0):
+        """Lines of the packing list: goods only (no shipping, documentation or other charges, no services)."""
+        self.ensure_one()
+        lines = self.order_line.sorted("sequence").filtered(
+            lambda l: l.display_type or (
+                l.product_id and l.product_id.type != "service" and not l.product_id.product_tmpl_id.ahps_charge_type))
+        return self._ahps_build_rows(lines, self.currency_id, "product_uom_qty", min_rows=min_rows,
+                                     weight_field="ahps_net_weight")
+
+    def _ahps_posted_invoice(self):
+        """Latest posted customer invoice of the order, if it has been invoiced."""
+        self.ensure_one()
+        return self.invoice_ids.filtered(
+            lambda m: m.move_type == "out_invoice" and m.state == "posted").sorted("id", reverse=True)[:1]
+
+    def action_ahps_preview_packing_list(self):
+        return self._ahps_preview_pdf("ahps_reports.report_packing_list")
+
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
+
+    ahps_net_weight = fields.Char(string="Net Weight", copy=False,
+                                  help="Total net weight of the line for the packing list, e.g. 4.455 KG.")
 
     ahps_auto_shipping = fields.Boolean(
         string="Automatic Shipping Line", copy=False,
